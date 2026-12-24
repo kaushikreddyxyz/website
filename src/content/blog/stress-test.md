@@ -96,6 +96,35 @@ $$
 | MEMIT | 98% | 91% | 97% |
 | Constrained FT | 95% | 72% | 85% |
 
+## Expandable Sections
+
+<details>
+<summary>Reading the table</summary>
+
+**Efficacy** asks whether an edit worked. **Generalization** asks whether it still works when the question is rephrased. **Specificity** asks whether unrelated answers stayed the same.
+
+</details>
+
+<details>
+<summary>Which method scores highest on both efficacy and generalization?</summary>
+
+In this example, ROME leads on both measures. MEMIT comes closest, trailing by one percentage point on efficacy and three on generalization.
+
+</details>
+
+<details open>
+<summary>Comparing specificity</summary>
+
+ROME and MEMIT are only one percentage point apart. What would that difference look like over 1,000 unrelated questions?
+
+<details>
+<summary>Show the calculation</summary>
+
+At 98% specificity, 980 answers stay the same. At 97%, 970 do. That leaves **10 more answers unchanged** with ROME.
+
+</details>
+</details>
+
 ## Blockquotes and Nested Lists
 
 > The MLP layers of a transformer are not merely nonlinear feature extractors. They function as distributed associative memories, with each neuron contributing a fragment of the retrieval.

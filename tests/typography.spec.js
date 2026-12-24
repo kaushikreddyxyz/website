@@ -503,6 +503,31 @@ test('the guide keeps native keyboard disclosures with a single rotating chevron
   }
 });
 
+test('nested disclosures turn independently and wrapped labels keep their chevron', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/blog/stress-test/#expandable-sections');
+  await page.evaluate(() => document.fonts.ready);
+  const outer = page.locator('.post-content > details[open]');
+  const inner = outer.locator('details summary');
+  await expect(outer.locator(':scope > summary svg')).toHaveCSS('rotate', '90deg');
+  await expect(inner.locator('svg')).toHaveCSS('rotate', 'none');
+  await inner.press('Enter');
+  await expect(inner.locator('svg')).toHaveCSS('rotate', '90deg');
+  for (const summary of await page.locator('.post-content summary').all()) {
+    await expect(summary.locator('svg')).toHaveCount(1);
+    expect(await summary.evaluate(el => {
+      const icon = el.querySelector('svg');
+      const label = document.createRange();
+      label.setStart(el, 0);
+      label.setEndBefore(icon);
+      const line = [...label.getClientRects()].at(-1);
+      const box = icon.getBoundingClientRect();
+      return box.left >= line.right && box.right <= el.getBoundingClientRect().right + 1 &&
+        box.top + box.height / 2 <= line.bottom;
+    })).toBe(true);
+  }
+});
+
 test('the footer guide, Home and Full search keep their action underlines', async ({ page }) => {
   await page.goto('/');
   await page.addStyleTag({ content: 'astro-dev-toolbar { display: none !important; }' });

@@ -194,9 +194,11 @@ test('a deep link opens its branch and a reader can explore another branch', asy
   await expect(current).toHaveText('The key-value interpretation');
   const questions = outline.getByRole('button', { name: 'Subsections of Open Questions' });
   await expect(questions).toHaveAttribute('aria-expanded', 'false');
+  await expect(questions.locator('svg')).toHaveCSS('rotate', 'none');
   await questions.focus();
   await questions.press('Space');
   await expect(questions).toHaveAttribute('aria-expanded', 'true');
+  await expect(questions.locator('svg')).toHaveCSS('rotate', '90deg');
   await expect(current).toHaveText('The key-value interpretation');
   const child = outline.getByRole('link', { name: 'Can we move beyond rank-one edits?' });
   await child.click();
@@ -266,12 +268,14 @@ test('the collapsed bar opens in place across its width and section links naviga
     const panel = nav.locator('details');
     await page.evaluate(() => document.fonts.ready);
     await expect(summary).toHaveText('Evaluation');
+    await expect(summary.locator('svg')).toHaveCSS('rotate', 'none');
     await expect(nav.locator('a[href="#article:title"]')).toHaveCount(0);
     const initialScroll = await page.evaluate(() => window.scrollY);
     const box = await summary.boundingBox();
     for (const x of [8, box.width / 2, box.width - 18]) {
       await summary.click({ position: { x, y: box.height / 2 } });
       await expect(panel).toHaveJSProperty('open', true);
+      await expect(summary.locator('svg')).toHaveCSS('rotate', '90deg');
       await expect(summary).toHaveText(await page.locator('.post-header h1').innerText());
       await expect(nav.locator('[aria-current]')).toHaveText('Evaluation');
       await expect(page).toHaveURL(/#evaluation$/);
@@ -301,8 +305,10 @@ test('the desktop title expands and collapses the outline in place', async ({ pa
   const initialScroll = await page.evaluate(() => window.scrollY);
   await nav.locator('.outline-caption').click();
   await expect(panel).toHaveJSProperty('open', false);
+  await expect(nav.locator('summary svg')).toHaveCSS('rotate', 'none');
   await nav.locator('.outline-caption').click();
   await expect(panel).toHaveJSProperty('open', true);
+  await expect(nav.locator('summary svg')).toHaveCSS('rotate', '90deg');
   await expect(page).toHaveURL(/#evaluation$/);
   expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(initialScroll, 0);
   await expect(nav.locator('a[href="#article:title"]')).toHaveCount(0);

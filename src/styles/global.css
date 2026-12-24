@@ -1580,18 +1580,28 @@ details[open] > summary.menu-choice,
   color: var(--muted);
 }
 
+.post-content details { margin-block: 1em; }
+.post-content details details { margin-inline-start: 1em; }
 .post-content details > summary {
+  /* Reserve the icon's width so it never wraps onto a line of its own. */
+  --chevron-space: 1.35em;
+  padding-inline-end: var(--chevron-space);
   cursor: pointer;
   color: var(--accent);
   list-style: none;
+  text-wrap: pretty;
 }
 .post-content summary::-webkit-details-marker { display: none; }
 .summary-chevron {
   display: inline-block;
-  margin-inline-start: 0.35em;
+  margin-inline: 0.35em calc(-1 * var(--chevron-space));
   vertical-align: -0.15em;
 }
-details[open] > summary > .summary-chevron { rotate: 90deg; }
+
+/* All disclosures use the right-facing icon, turning down when expanded. */
+details[open] > summary > .summary-chevron,
+.article-outline details[open] > summary > svg,
+.outline-row button[aria-expanded="true"] > svg { rotate: 90deg; }
 
 /* ── Sidenotes ── */
 
@@ -1654,6 +1664,7 @@ details[open] > summary > .summary-chevron { rotate: 90deg; }
 /* ── Article outline ── */
 
 .article-outline {
+  --toggle-width: 36px;
   --reading-size: 0.9rem;
   --reading-leading: calc(var(--reading-size) * 1.45);
   position: sticky;
@@ -1668,7 +1679,7 @@ details[open] > summary > .summary-chevron { rotate: 90deg; }
 
 .article-outline summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-columns: minmax(0, 1fr) var(--toggle-width);
   align-items: center;
   min-height: var(--outline-bar-height, 44px);
   border-block: 1px solid var(--border);
@@ -1685,8 +1696,7 @@ details[open] > summary > .summary-chevron { rotate: 90deg; }
 }
 
 .article-outline summary::-webkit-details-marker { display: none; }
-.article-outline summary svg { justify-self: center; rotate: 90deg; }
-.article-outline details[open] > summary svg { rotate: -90deg; }
+.article-outline summary > svg { justify-self: center; }
 
 .article-outline progress {
   position: absolute;
@@ -1744,7 +1754,7 @@ details[open] > summary > .summary-chevron { rotate: 90deg; }
 .outline-row button {
   display: grid;
   place-items: center;
-  min-width: 28px;
+  min-width: var(--toggle-width);
   min-height: 28px;
   padding: 0;
   border: 0;
@@ -1753,7 +1763,6 @@ details[open] > summary > .summary-chevron { rotate: 90deg; }
   cursor: pointer;
 }
 .outline-row button[hidden] { display: none; }
-.outline-row button[aria-expanded="true"] svg { rotate: 90deg; }
 .outline-row:has(a[aria-current], :focus-visible),
 .outline-row:hover {
   border-inline-start-color: var(--accent);
