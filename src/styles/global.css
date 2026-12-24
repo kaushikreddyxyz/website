@@ -608,6 +608,15 @@ details[open] > summary.menu-choice,
 
   .site-footer p a,
   .site-footer .icon-link { min-block-size: var(--wrapped-row); }
+
+  /* Let the line breaker distribute the inline icons evenly across rows. */
+  .site-footer nav { max-inline-size: 100%; }
+  .site-footer .icon-row {
+    display: block;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .site-footer .icon-link { vertical-align: top; }
 }
 
 @media (width < 480px) and (pointer: fine) {
@@ -2363,6 +2372,11 @@ details[open] > summary > .summary-chevron,
   cursor: pointer;
 }
 
+[data-sortable-menu],
+.sp-results-bar {
+  container: sort-area / inline-size;
+}
+
 .sort-controls {
   display: flex;
   flex-wrap: wrap;
@@ -2371,6 +2385,28 @@ details[open] > summary > .summary-chevron,
   font-size: var(--search-control-size);
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* Search has four choices, so it can use pairs. Indexes go straight to one column. */
+@container sort-area (width < 17.5rem) {
+  #sp-orders { inline-size: 100%; }
+  #sp-orders .sort-controls {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-items: end;
+  }
+}
+
+@container sort-area (width < 12rem) {
+  [data-sortable-menu] > .sort-controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .collection-list > .sort-controls { align-items: flex-end; }
+}
+
+@container sort-area (width < 10rem) {
+  #sp-orders .sort-controls { grid-template-columns: max-content; }
 }
 
 .sp-count {

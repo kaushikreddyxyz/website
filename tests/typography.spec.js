@@ -369,9 +369,48 @@ test('footer marks scale with the lens and keep the header’s outer padding', a
   }
 });
 
+function rowCounts(items) {
+  return items.evaluateAll(elements => {
+    const rows = new Map();
+    for (const el of elements) {
+      const y = Math.round(el.getBoundingClientRect().top);
+      rows.set(y, (rows.get(y) ?? 0) + 1);
+    }
+    return [...rows.values()];
+  });
+}
+
+test('sort options stack together on indexes and in pairs on full search', async ({ page }) => {
+  const options = page.locator('.sort-controls button');
+  for (const path of ['/blog/', '/notes/', '/research/', '/tags/demo/', '/search/?mode=pattern&q=MLP']) {
+    await page.goto(path);
+    await expect(options.first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const layouts = path.startsWith('/search/')
+      ? [[320, [4]], [270, [2, 2]], [200, [2, 2]], [160, [1, 1, 1, 1]]]
+      : [[320, [3]], [220, [3]], [200, [1, 1, 1]], [160, [1, 1, 1]]];
+    for (const [width, expected] of layouts) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await rowCounts(options), `${path} at ${width}px`).toEqual(expected);
+    }
+  }
+});
+
 for (const hasTouch of [false, true]) {
   test.describe(hasTouch ? 'touch' : 'mouse', () => {
     test.use({ hasTouch });
+    test('footer icons balance across rows when space runs out', async ({ page }) => {
+      await page.goto('/');
+      const icons = page.locator('.site-footer .icon-link');
+      const layouts = hasTouch
+        ? [[308, [7]], [307, [4, 3]], [160, [3, 2, 2]]]
+        : [[220, [7]], [200, [4, 3]], [120, [3, 2, 2]]];
+      for (const [width, expected] of layouts) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await rowCounts(icons), `footer at ${width}px`).toEqual(expected);
+      }
+    });
+
     test('wrapped tags and footer follow the reading and export row spacing', async ({ page }) => {
       await page.setViewportSize({ width: 234, height: 840 });
       await page.goto('/blog/localizing-factual-recall/');
