@@ -1,0 +1,418 @@
+/* Shared by the palette, full search and collection sorting. */
+
+.kbar,
+.search-page,
+.sort-controls {
+  --search-control-size: 0.84rem;
+  --search-option-gap: 0.6rem;
+}
+
+.kbar,
+.search-page {
+  --search-highlight: color-mix(in srgb, var(--accent) var(--highlight-strength), transparent);
+  --search-input-size: max(16px, 1.125rem);
+}
+
+.kbar-inputrow,
+.sp-inputrow {
+  container: search-field / inline-size;
+}
+
+.filter-chip,
+.kbar-match-glyph {
+  min-block-size: 1.65rem;
+}
+
+.filter-chip {
+  --remove-size: 1.55rem;
+  --chip-inset: calc(0.12rem + (var(--remove-size) - 0.5em) / 2);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08rem;
+  color: var(--text);
+  font-size: var(--search-input-size);
+  line-height: 1.25;
+  padding-inline: var(--chip-inset);
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.kbar-chip {
+  /* The remove button supplies the rest of the trailing inset. */
+  padding-inline-end: 0.12rem;
+}
+
+.filter-chip > span {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.filter-chip > span > .inline-icon { margin-inline-start: var(--inline-icon-gap); }
+
+.kbar-chip button {
+  display: inline-grid;
+  place-items: center;
+  scale: none;
+  background: none;
+  border: none;
+  border-radius: var(--radius-small);
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 1rem;
+  min-width: var(--remove-size);
+  min-height: 1.65rem;
+  padding: 0;
+  line-height: 1;
+}
+
+.kbar-chip button:is(:hover, :focus-visible, :active) {
+  color: var(--text);
+}
+
+/* The palette's entire chip is a removal target. Keep its × as the cue. */
+.kbar-chiprow .kbar-chip { position: relative; }
+.kbar-chiprow .kbar-chip button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.search-message {
+  margin: 0.65rem 0;
+  padding: 0.45rem 0.8rem;
+  background: color-mix(in srgb, var(--text) 5%, var(--bg));
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.kbar .search-message {
+  margin-inline: 1.05rem;
+}
+
+.search-message .ui-text:has(.link-target) {
+  text-wrap: balance;
+}
+
+.search-message .link-target {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  scale: none;
+  cursor: pointer;
+}
+
+.kbar-input,
+.sp-input {
+  caret-color: var(--accent);
+}
+
+.kbar-input::placeholder,
+.sp-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Both hints start with a thin space. Let the empty caret use the gutter
+   so the hint, typed query and wrapped control labels share a left edge. */
+:is(.kbar-input, .sp-input):placeholder-shown {
+  translate: -0.2em;
+}
+
+[data-sortable-menu] {
+  container: sort-area / inline-size;
+}
+
+.sort-controls,
+.kbar-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem var(--search-option-gap);
+}
+
+.sort-controls {
+  font-size: var(--search-control-size);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Search has four choices, so it can use pairs. Indexes go straight to one column. */
+@container sort-area (width < 17.5rem) {
+  #sp-orders .sort-controls {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-items: end;
+  }
+}
+
+@container sort-area (width < 12rem) {
+  [data-sortable-menu] > .sort-controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .collection-list > .sort-controls { align-items: flex-end; }
+}
+
+@container sort-area (width < 10rem) {
+  #sp-orders .sort-controls { grid-template-columns: max-content; }
+}
+
+.sp-facet {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0.25rem 0.4rem;
+  font-family: var(--ui-font);
+  font-size: 0.82rem;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: left;
+}
+
+.kbar-item,
+.sp-facet {
+  border-inline-start: var(--highlight-rule-width) solid transparent;
+}
+
+/* Applied filters and undivided rows use a left rule. */
+.ruled-highlight,
+:where(.post-content blockquote),
+.kbar-item.active,
+.sp-facet:is(.prefix-match, .active, :hover, :focus-visible) {
+  border-inline-start: var(--highlight-rule-width) solid var(--accent);
+  border-radius: 0;
+  background-color: var(--ruled-highlight);
+  color: var(--text);
+}
+
+.sp-facet:is(.prefix-match, .active, :hover, :focus-visible) .item-count,
+.kbar-item.active :is(.kbar-snippet, .kbar-crumb, .item-count, .kbar-kind, .search-result-date, .search-result-score) {
+  color: inherit;
+}
+
+.sp-line mark,
+.kbar-snippet mark {
+  background: var(--search-highlight);
+  color: var(--text);
+  border-radius: 0;
+  padding: 0.1em 1px;
+}
+
+.kbar-modes {
+  max-inline-size: 100%;
+}
+
+.kbar-modes[hidden],
+.kbar-chiprow[hidden] {
+  display: none;
+}
+
+.kbar-mode-group button,
+.sp-filter-shortcuts button {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.kbar-mode-group,
+.kbar-options:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  gap: 0.35rem 0.3rem;
+}
+
+.kbar-mode-group {
+  column-gap: var(--search-option-gap);
+}
+
+.kbar-mode-group .kbar-mode,
+.sort-controls .kbar-mode {
+  padding-inline: 0;
+}
+
+/* Use the space inside the field, including the palette's close-button
+   allowance. Keep the divider between groups, never before a new line. */
+@container search-field (width >= 17.25rem) {
+  .kbar-options:not([hidden]) + .kbar-mode-group::before {
+    content: "";
+    block-size: 1.05rem;
+    border-inline-start: 1px solid var(--border);
+  }
+}
+
+@container search-field (width < 17.25rem) {
+  .kbar-modes:has(.kbar-options:not([hidden])) {
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.kbar-mode {
+  padding: 0.25rem 0.14rem;
+  background: none;
+  border: none;
+  min-height: 1.85rem;
+  font-size: var(--search-control-size);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sort-arrow {
+  margin-inline-start: var(--inline-icon-gap);
+}
+
+.sort-arrow svg, .kbar-more-arrow svg, .kbar-full-search svg { display: block; }
+
+.kbar-options .kbar-mode {
+  display: grid;
+  place-items: center;
+  min-inline-size: 28px;
+  padding: 0;
+  scale: none;
+  color: var(--muted);
+  text-decoration: none;
+  line-height: 1;
+}
+
+.kbar-match-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: max(28px, 1.9rem);
+  white-space: nowrap;
+  font-size: max(1rem, 14px);
+}
+
+.kbar-options [data-gopt="word"] .kbar-match-glyph {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.kbar-options .kbar-mode:is(:hover, [aria-pressed="true"], :focus-visible) {
+  text-decoration: none;
+  outline: none;
+}
+
+.kbar-options .kbar-mode[aria-pressed="true"] {
+  color: var(--text);
+}
+
+/* Keep the filter tint, with the selection rule below the symbol. */
+.kbar-options .kbar-mode[aria-pressed="true"] .kbar-match-glyph {
+  background-color: var(--ruled-highlight);
+  box-shadow: inset 0 calc(-1 * var(--highlight-rule-width)) var(--accent);
+}
+
+.kbar-options .kbar-mode:focus-visible .kbar-match-glyph {
+  outline: 1px solid currentColor;
+  outline-offset: 1px;
+}
+
+@media (pointer: coarse) {
+  .kbar-modes .kbar-mode {
+    min-inline-size: var(--compact-target);
+  }
+}
+
+@media (forced-colors: active) {
+  .kbar-options .kbar-mode[aria-pressed="true"] .kbar-match-glyph {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}
+
+.kbar-mode:focus-visible,
+.sp-view button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.search-result-meta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.18rem;
+}
+
+/* A ring alone has no date baseline to align with the title. */
+.search-result-meta:has(.search-result-score):not(:has(.search-result-date)) {
+  align-self: start;
+}
+
+.search-result-indicators {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.search-result-score {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  aspect-ratio: 1;
+  font: var(--reading-weight) 0.75rem/1 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.search-result-score > * {
+  grid-area: 1 / 1;
+}
+
+.search-result-score .ui-text {
+  text-box: trim-both cap alphabetic;
+}
+
+.search-result-score svg {
+  width: 100%;
+  pointer-events: none;
+}
+
+@media (--compact-controls) {
+  .kbar-mode,
+  .kbar-match-glyph,
+  .sp-view button,
+  .kbar-chip button {
+    min-block-size: var(--compact-target);
+  }
+
+  /* Align the letters with the query when Pattern controls wrap. The
+     button keeps its touch target and the tint pads both sides of the text. */
+  :is(.sp-inputrow, .kbar-inputrow):has(.kbar-options:not([hidden])) {
+    --match-pad: 0.6rem;
+    column-gap: calc(0.35rem + var(--match-pad));
+  }
+  .kbar-options {
+    margin-inline-start: calc(-1 * var(--match-pad));
+  }
+  .kbar-options .kbar-mode {
+    min-inline-size: var(--compact-target);
+    justify-items: start;
+  }
+  .kbar-match-glyph {
+    inline-size: max-content;
+    padding-inline: var(--match-pad);
+  }
+
+  .filter-chip {
+    --remove-size: var(--compact-target);
+    min-block-size: var(--compact-target);
+  }
+
+  .sp-pagination button {
+    min-inline-size: var(--compact-target);
+  }
+}

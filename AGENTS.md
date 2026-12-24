@@ -7,3 +7,4 @@ Start a fix by identifying which pages or controls share the behavior. Test a se
 - Section controls belong to the body’s eligible headings. Reuse `isSectionHeading` even on short pieces with no outline. Keep nested controls, keyboard access and the hidden footnote label in mind.
 - Content links have a permanent underline and a rising tint. `.menu-choice` marks a persistent selection. `.menu-action` always has an underline. Use `.with-icon` for inline SVG spacing outside menus.
 - The palette and full search share query and filter behavior in `search-controls.ts`. Pagination, grouping and sort state belong to full search.
+- Follow the import order in `src/styles/global.css`. Keep layout rules with their component. When a breakpoint changes JavaScript behavior too, share it through `src/styles/media.mjs` and test both sides. PostCSS expands each named query as a whole.

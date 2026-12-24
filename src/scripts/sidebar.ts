@@ -1,3 +1,5 @@
+import { wideOutline } from '../styles/media.mjs';
+
 // Enhance the server-rendered outline. Heading IDs and native fragment links
 // stay the source of truth for direct links, history and keyboard navigation.
 export function initOutline(nav: HTMLElement, content: HTMLElement): void {
@@ -15,7 +17,7 @@ export function initOutline(nav: HTMLElement, content: HTMLElement): void {
     return heading ? [{ heading, link }] : [];
   });
   if (!sections.length) return;
-  const wide = matchMedia('(min-width: 66rem)');
+  const wide = matchMedia(wideOutline);
   const firstHeading = sections[0].heading;
   firstHeading.dataset.outlineFirst = '';
   const branches = [...nav.querySelectorAll<HTMLButtonElement>('button[aria-controls]')].map(button => ({

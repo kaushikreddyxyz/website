@@ -1,0 +1,205 @@
+/* ── Footnotes ── */
+
+.post-content {
+  --note-marker-size: 0.92rem;
+  --note-column-gap: calc(0.6 * var(--note-marker-size));
+}
+
+.post-content section[data-footnotes],
+.post-content section.footnotes {
+  --reading-size: var(--note-marker-size);
+  --reading-leading: calc(var(--reading-size) * 1.4);
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: var(--reading-size);
+  color: var(--muted);
+}
+
+.post-content :is(section[data-footnotes], section.footnotes) > [role="list"] {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.8em var(--note-column-gap);
+  margin: 1rem 0;
+}
+
+.post-content :is(section[data-footnotes], section.footnotes) > [role="list"] > [role="listitem"] {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  margin: 0;
+  cursor: pointer;
+}
+
+.footnote-body { min-inline-size: 0; }
+.footnote-body > :first-child { margin-block-start: 0; }
+.footnote-body > :last-child { margin-block-end: 0; }
+
+.post-content :is(a[data-footnote-backref], .sidenote-number, .inline-note-number) {
+  display: inline-block;
+  justify-self: start;
+  font-size: var(--note-marker-size);
+  padding: 0.08em 0.4em;
+  border-inline-start: var(--highlight-rule-width) solid transparent;
+  background: none;
+  color: var(--text);
+  font-family: var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+}
+
+.post-content a[data-footnote-ref] {
+  position: relative;
+  font-size: 0.75em;
+  font-family: var(--ui-font);
+  font-weight: 500;
+  color: inherit;
+  background: none;
+  padding: 0.08em 0.22em;
+  border-block-end: 2px solid transparent;
+  text-decoration: none;
+  vertical-align: super;
+  line-height: 1;
+}
+
+.post-content :is(a[data-footnote-ref], a[data-footnote-backref], .sidenote-number, .inline-note > button) {
+  -webkit-tap-highlight-color: var(--link-highlight);
+}
+
+/* Pair a sidenote with its reference and briefly mark jump destinations. */
+@media screen {
+  .post-content a[data-footnote-ref][data-note-active]:not(:focus-visible),
+  .post-content a[data-footnote-ref][aria-expanded="true"] {
+    background-color: var(--ruled-highlight);
+    border-block-end-color: var(--accent);
+  }
+
+  .post-content a[data-footnote-ref]:target {
+    animation: flashTarget 1.6s ease-out;
+  }
+}
+
+/* Keep the transparent borders in place so hover never shifts the text. */
+@media screen and (hover: hover) {
+  .post-content a[data-footnote-ref]:hover {
+    background-color: var(--ruled-highlight);
+    border-block-end-color: var(--accent);
+  }
+
+  .post-content [role="listitem"]:hover > a[data-footnote-backref] {
+    background-color: var(--ruled-highlight);
+    border-inline-start-color: var(--accent);
+  }
+}
+
+.post-content :is(a[data-footnote-ref], a[data-footnote-backref], .sidenote-number, .inline-note > button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Fragment navigation can focus the superscript automatically. Mark that
+   destination with the same green edge as the corresponding note number. */
+.post-content a[data-footnote-ref]:target:focus-visible {
+  outline-color: transparent;
+  box-shadow: -2px 0 var(--accent);
+}
+
+/* Enlarge the tap target without shifting the surrounding line. */
+.post-content a[data-footnote-ref][aria-expanded]::after {
+  content: "";
+  position: absolute;
+  inset: -0.4rem;
+}
+
+.inline-note {
+  --reading-size: 1rem;
+  --reading-leading: 1.75rem;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) 36px;
+  align-items: baseline;
+  column-gap: var(--note-column-gap);
+  margin-block: 1.2rem;
+  color: var(--muted);
+  font-size: var(--reading-size);
+  line-height: var(--reading-leading);
+  overflow-wrap: anywhere;
+}
+
+.inline-note > button {
+  /* Center the full tap target on the first line of the note. */
+  align-self: start;
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  margin-block: calc((var(--reading-leading) - var(--tap-target)) / 2);
+  padding: 0;
+  scale: none;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ── Sidenotes ── */
+
+.sidenote-rail {
+  --note-gutter: 1.5rem;
+  --note-edge: 1rem;
+  /* Include both gutters in the width used by the fit check. */
+  width: calc(var(--note-gutter) + 15rem + var(--note-edge));
+  position: absolute;
+  inset: 0 auto auto 100%;
+}
+
+.sidenote {
+  --reading-size: 0.875rem;
+  --reading-leading: calc(var(--reading-size) * 1.5);
+  position: absolute;
+  left: var(--note-gutter);
+  right: var(--note-edge);
+  font-size: var(--reading-size);
+  line-height: 1.5;
+  color: var(--muted);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--note-column-gap);
+  overflow-wrap: break-word;
+}
+
+.post-content .inline-note > .inline-note-number,
+.sidenote[data-note-active] > .sidenote-number {
+  border-inline-start-color: var(--accent);
+  background-color: var(--ruled-highlight);
+}
+
+.has-sidenotes section[data-footnotes],
+.has-sidenotes section.footnotes {
+  display: none;
+}
+
+.sidenote p {
+  margin: 0.25rem 0;
+}
+
+.sidenote p:first-child {
+  margin-top: 0;
+}
+
+.sidenote pre {
+  font-size: 0.8rem;
+  padding: 0.4rem;
+  margin: 0.3rem 0;
+  border-radius: var(--radius-small);
+  line-height: 1.4;
+}
+
+.sidenote .katex {
+  font-size: 0.82em;
+}

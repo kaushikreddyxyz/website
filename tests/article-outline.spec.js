@@ -112,6 +112,19 @@ test('a delayed outline module leaves the first mobile heading in place', async 
   await expect.poll(gap).toBeCloseTo(initialGap, 0);
 });
 
+test('the outline opens and closes with the desktop column at 66rem', async ({ page }) => {
+  // Media query rem uses the browser default (16px), independent of the site's root size.
+  await page.goto('/blog/localizing-factual-recall/');
+  const outline = page.locator('.article-outline');
+  await expect(outline).toHaveAttribute('data-ready', '');
+  for (const width of [1055, 1056, 1055]) {
+    await page.setViewportSize({ width, height: 840 });
+    const wide = width === 1056;
+    await expect(page.locator('.post')).toHaveCSS('display', wide ? 'grid' : 'block');
+    await expect(outline.locator('details')).toHaveJSProperty('open', wide);
+  }
+});
+
 test('the desktop outline aligns with its first heading and the mobile outline stays out of the prose', async ({ page }) => {
   for (const path of ['/blog/stress-test/', '/blog/lorem-ipsum/']) {
     await page.setViewportSize({ width: 1440, height: 900 });

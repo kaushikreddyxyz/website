@@ -1,0 +1,601 @@
+/* Full search keeps the count above the list. Switch the filter rail to
+   shortcuts before crowding the toolbar. On phones force grouped results
+   and let the sort buttons wrap in the space beside the count. */
+
+.container:has(.search-page) {
+  /* Give results room to load before the footer enters the viewport. */
+  min-block-size: calc(100dvh - var(--chrome-h) - var(--footer-gap));
+}
+
+.search-page h1 {
+  font-size: var(--page-title-size);
+  line-height: 1.15;
+  margin: 0 0 1.35rem;
+}
+
+.sp-inputrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 3.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  padding: 0.6rem 0.9rem;
+}
+
+.sp-inputrow:focus-within {
+  border-color: var(--accent);
+}
+
+.sp-chips {
+  display: contents;
+}
+
+.sp-input {
+  appearance: none;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--ui-font);
+  font-size: var(--search-input-size);
+  color: var(--text);
+  padding: 0.1rem 0;
+  outline: none;
+  flex: 1;
+  min-width: min(10rem, 100%);
+  max-width: 100%;
+}
+
+.sp-results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.9rem;
+  padding-block: 0.35rem 0.55rem;
+}
+
+#sp-orders {
+  flex: none;
+  max-width: 100%;
+}
+
+#sp-orders .sort-controls {
+  justify-content: flex-end;
+}
+
+.sp-results-bar[hidden] {
+  display: none;
+}
+
+.sp-status {
+  position: relative;
+  display: grid;
+  flex: none;
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Preserve the toolbar baseline until the result count is known. */
+#sp-count-value:empty::before {
+  content: "\00a0";
+}
+
+.sp-layout:has(#sp-results[aria-busy="true"]:empty) #sp-facets .item-count {
+  visibility: hidden;
+}
+
+#sp-count-measure {
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: max-content;
+  block-size: 0;
+  visibility: hidden;
+  overflow: hidden;
+}
+
+/* Leave room for ordinary counts while loading. A long pagination range
+   takes up space only when actually displayed. */
+@media (--search-with-views) {
+  .sp-status { min-inline-size: 8ch; }
+}
+
+.sp-short-page-unit {
+  display: none;
+  text-decoration: none;
+}
+
+@media (max-width: 365px) {
+  :where(#sp-results-bar, #sp-count-measure, #sp-facet-list) .sp-page-unit {
+    display: none;
+  }
+
+  :where(#sp-results-bar, #sp-count-measure, #sp-facet-list) .sp-short-page-unit {
+    display: inline;
+  }
+}
+
+.sp-view {
+  display: flex;
+  flex: none;
+  gap: var(--search-option-gap);
+}
+
+.sp-view button {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--ui-font);
+  font-size: var(--search-control-size);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sp-count {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.sp-group {
+  list-style: none;
+  margin: 0 0 1.6rem;
+}
+
+.sp-group-title {
+  font-size: 1.1rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.sp-group-title:hover {
+  color: var(--accent);
+}
+
+.sp-group ul {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0 0 0 1rem;
+  border-left: 1px solid var(--border);
+}
+
+.sp-item-sub {
+  border-bottom: none !important;
+  padding: 0.35rem 0 !important;
+}
+
+.sp-layout {
+  position: relative;
+  display: flex;
+  --rail-gap: 2.4rem;
+  gap: var(--rail-gap);
+  align-items: flex-start;
+  margin-top: 0.9rem;
+}
+
+.sp-layout:has(.sp-results-bar:not([hidden])) {
+  align-items: baseline;
+}
+
+.sp-main {
+  /* Keep the loading message's margins inside the results column. */
+  display: flow-root;
+  flex: 1;
+  min-width: 0;
+}
+
+.sp-facets {
+  flex-shrink: 0;
+  position: sticky;
+  top: 1rem;
+}
+
+/* Switch to the existing filter shortcuts if the sidebar would crowd the toolbar.
+   Give the measuring row and the visible rail the same width limit. */
+.sp-facets:not([role="listbox"]) {
+  inline-size: min(var(--rail-width, 150px), var(--sp-rail-content-width, 100%) + 0.5rem);
+  max-inline-size: calc(100% - var(--rail-gap) - var(--toolbar-width, 0px));
+}
+
+/* Keep the desktop loading message in the results column until its filters arrive. */
+.sp-layout:has(#sp-message[data-kind="loading"]) > #sp-facets[hidden]:not([role="listbox"]) {
+  display: block;
+  visibility: hidden;
+}
+
+/* Measure the intrinsic row even while the interactive filters are under the input. */
+.sp-facets.sp-rail-measure {
+  position: absolute;
+  inset-block-start: 0;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sp-rail-measure .sp-facet {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  width: max-content;
+  white-space: nowrap;
+}
+
+.sp-measure-labels,
+.sp-measure-count {
+  display: inline-grid;
+  width: max-content;
+}
+
+.sp-measure-labels > span,
+.sp-measure-count > span {
+  grid-area: 1 / 1;
+}
+
+.sp-filter-shortcuts,
+.sp-facets[hidden] {
+  display: none;
+}
+
+.sp-facets p {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin: 0 0 0.35rem;
+  padding-inline-end: 0.4rem;
+}
+
+.sp-facet-label {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  scale: none;
+  cursor: pointer;
+}
+
+.sp-facet-label:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .sp-facet-label {
+    min-block-size: 28px;
+  }
+
+  #sp-facets .sp-facet {
+    min-block-size: var(--compact-target);
+    align-items: center;
+  }
+
+  .sp-facets .count-heading {
+    align-items: center;
+  }
+}
+
+.sp-facet-group + .sp-facet-group {
+  margin-top: 1.55rem;
+}
+
+.sp-layout .sp-facet {
+  column-gap: 0.9rem;
+}
+
+.sp-facet.filter-cursor > span:not(.item-count) {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.sp-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sp-pagination:not([hidden]) {
+  margin-top: 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.25rem 0.45rem;
+  color: var(--muted);
+  font-size: var(--search-control-size);
+}
+
+.sp-pagination .kbar-mode {
+  min-width: 1.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-line {
+  --reading-size: 0.85rem;
+  --reading-leading: calc(var(--reading-size) * 1.55);
+  font-family: var(--prose-font);
+  display: block;
+  font-size: 0.85rem;
+  color: var(--reading-color);
+  margin-top: 0.3rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.sp-preview {
+  --fade-axis: block;
+  --fade-upper-lines: var(--opaque-above-last-line);
+  max-block-size: 3lh;
+  overflow: hidden;
+}
+
+#sp-modes {
+  display: contents;
+}
+
+.sp-disclosure {
+  display: none;
+}
+
+.sp-disclosure::after {
+  content: "";
+  inline-size: 0.42em;
+  block-size: 0.42em;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: translateY(-0.12em) rotate(45deg);
+}
+
+.sp-disclosure[aria-expanded="true"]::after {
+  transform: translateY(0.12em) rotate(225deg);
+}
+
+.sp-more-excerpts {
+  display: contents;
+}
+
+@media (--tablet-search) {
+  .sp-layout {
+    --rail-gap: clamp(1rem, 3vw, 1.75rem);
+    --rail-width: clamp(8.75rem, 20vw, 10.4rem);
+  }
+
+  .sp-facet > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sp-item:not(:has(.sp-excerpt-toggle[aria-expanded="true"])) .sp-item-text > .sp-line {
+    --fade-axis: block;
+    --fade-upper-lines: var(--opaque-above-last-line);
+    max-block-size: 2lh;
+    overflow: hidden;
+  }
+}
+
+.search-page[data-filter-suggestions] .sp-query-controls {
+  margin-top: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* The shortcuts already divide the query from a prompt with no results toolbar. */
+.search-page[data-filter-suggestions] .sp-results-bar[hidden] + #sp-message {
+  border-block-start: 0;
+}
+
+.search-page[data-filter-suggestions] .sp-filter-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+}
+
+.sp-filter-shortcuts .kbar-mode {
+  padding-inline: 0;
+}
+
+/* Overlay results in the same grid cell. An empty page still reserves enough
+   space for the menu above the footer, even with the keyboard open. */
+.search-page[data-filter-suggestions] .sp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  margin-top: 0;
+}
+
+.search-page[data-filter-suggestions] .sp-main {
+  grid-area: 1 / 1;
+  padding-block-start: 0.3rem;
+}
+
+#sp-facets[role="listbox"] {
+  --option-height: var(--compact-target);
+  grid-area: 1 / 1;
+  position: static;
+  z-index: 1;
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-block-start: 0;
+}
+
+#sp-facets[role="listbox"] #sp-facet-list {
+  max-height: min(calc(5 * var(--option-height)), 32dvh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+#sp-facets[role="listbox"] .sp-facet {
+  align-items: center;
+  min-height: var(--option-height);
+  padding-inline: 0.7rem;
+  font-size: var(--search-control-size);
+}
+
+#sp-facets[role="listbox"] .sp-facet.prefix-match:not(.filter-cursor, :focus-visible) {
+  border-inline-start-color: transparent;
+  background-color: transparent;
+  color: var(--muted);
+}
+
+#sp-facets[role="listbox"] .filter-cursor > span:not(.item-count) {
+  text-decoration: none;
+}
+
+#sp-facets[role="listbox"] .sp-facet > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#sp-facets[role="listbox"] .item-count {
+  flex-basis: auto;
+  font-size: 0.87rem;
+  text-align: end;
+}
+
+.sp-facet:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.sp-item-link {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.sp-item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sp-item .kbar-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sp-item .kbar-snippet {
+  white-space: normal;
+}
+
+@media (max-width: 480px) {
+  .search-page h1 {
+    font-size: 2.45rem;
+  }
+}
+
+@media (--narrow-search) {
+  .search-page,
+  .search-page .sort-controls {
+    --search-control-size: max(14px, 0.96rem);
+  }
+
+  .sp-view {
+    display: none;
+  }
+
+  /* Keep the count above the list. Only the remaining space belongs to sorting. */
+  #sp-orders {
+    flex: 1 0 min(10rem, 100%);
+    container: sort-area / inline-size;
+  }
+
+  #sp-count-measure { position: static; }
+  #sp-count-value, #sp-count-measure { grid-area: 1 / 1; }
+
+  .sp-results-bar {
+    padding-block: 0.3rem 0.45rem;
+    gap: 0.35rem 0.7rem;
+  }
+
+  .sp-status {
+    font-size: var(--search-control-size);
+    line-height: 1.35;
+  }
+
+  .search-page .kbar-mode {
+    padding-inline: 0;
+  }
+
+  @supports (field-sizing: content) {
+    .sp-input {
+      field-sizing: content;
+      flex-basis: auto;
+      min-width: min(4.25rem, 100%);
+    }
+  }
+
+  .sp-item-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-block: 0.75rem;
+  }
+
+  .sp-item-text {
+    display: contents;
+  }
+
+  .sp-item .kbar-title {
+    grid-area: 1 / 1;
+    font-size: 1.25rem;
+    line-height: 1.28;
+  }
+
+  .sp-item .kbar-crumb {
+    display: block;
+    scale: 1 var(--text-stretch);
+    margin-block-start: 0.2rem;
+    font-family: var(--ui-font);
+    font-weight: var(--reading-weight);
+    font-size: 0.94rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .sp-item .search-result-meta {
+    grid-area: 2 / 1;
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+    margin-top: 0.25rem;
+  }
+
+  .sp-line {
+    --reading-size: 0.97rem;
+    margin-block-start: 0.45rem;
+  }
+}
+
+@media (max-width: 800px) {
+  .sp-item:has(.sp-excerpt-toggle[aria-expanded="false"]) .sp-more-excerpts {
+    display: none;
+  }
+
+  .sp-item:has(.sp-excerpt-toggle) .sp-item-link {
+    padding-bottom: 0;
+  }
+
+  .sp-excerpt-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: var(--compact-target);
+    padding: 0 0.65rem;
+    margin-inline-start: var(--highlight-rule-width);
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .sp-excerpt-toggle:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+}

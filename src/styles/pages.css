@@ -1,0 +1,363 @@
+/* ── Homepage: hero — vertically centered two-column,
+   large square portrait left, name + bio + links right ── */
+
+.home {
+  /* break out of the reading measure for the hero */
+  width: min(92vw, 72rem);
+  margin-left: 50%;
+  transform: translateX(-50%);
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: clamp(2rem, 4vw, 3.5rem);
+  align-items: center;
+  align-content: center;
+  padding: 2rem 0 4rem;
+}
+
+.portrait {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  border-radius: var(--radius-large);
+  object-fit: cover;
+}
+
+.home-main h1 {
+  font-family: var(--heading);
+  font-size: 2.95rem;
+  letter-spacing: 0;
+  line-height: 1.15;
+  margin: 0 0 1.1rem;
+}
+
+@media (min-width: 861px) {
+  .home:has(> .portrait) {
+    grid-template-columns: clamp(240px, 30vw, 26rem) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .home {
+    width: 100%;
+    margin-left: 0;
+    transform: none;
+    align-content: start;
+    row-gap: 0.65rem;
+    padding: 0;
+  }
+
+  .home .portrait {
+    width: min(49.6vw, 14.4rem, 100%);
+    justify-self: center;
+  }
+
+  .home-main h1 {
+    margin: 0;
+    text-align: center;
+    font-size: clamp(2rem, 8.5vw, 2.95rem);
+    overflow-wrap: anywhere;
+  }
+}
+
+.home-bio,
+.home-quick-links {
+  --reading-size: 1.125rem;
+  font-size: var(--reading-size);
+  line-height: var(--reading-leading);
+  font-weight: var(--reading-weight);
+  color: var(--reading-color);
+}
+
+.home-bio p {
+  margin: 0.9rem 0;
+}
+
+.home-bio p:last-child {
+  margin-bottom: 0;
+}
+
+.home-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(0.6rem, 3vw, 1.6rem);
+  margin-top: 0.6rem;
+}
+
+.home-quick-links :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+}
+
+.home-quick-links button { color: var(--accent); }
+
+.selected-writing h2 {
+  margin: 1.35rem 0 0.3rem;
+  font: var(--serif-weight) 1.55rem/1.3 var(--heading);
+}
+
+.selected-writing a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-block: 0.35rem;
+  font-size: 1.08rem;
+  line-height: max(1.6em, var(--min-prose-leading, 0px));
+}
+
+.writing-title {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.selected-writing time {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Standalone pages (now, …) ── */
+
+.page {
+  margin: 0; /* see .post — auto margins break stretch under flex */
+}
+
+.page-header {
+  margin-top: clamp(2rem, 9vh, 5.5rem);
+  margin-bottom: 2rem;
+}
+
+.page-header h1 {
+  font-family: var(--heading);
+  font-size: var(--page-title-size);
+  letter-spacing: 0;
+  margin: 0 0 0.4rem;
+  line-height: 1.15;
+}
+
+.page-updated {
+  font-size: 0.9rem;
+  font-family: var(--ui-font);
+  color: var(--muted);
+  margin: 0;
+}
+
+/* ── Blog listing ── */
+
+.blog-list {
+  padding: 0;
+}
+
+.blog-list h1 {
+  font-size: var(--page-title-size);
+  letter-spacing: 0;
+  margin: clamp(1.5rem, 7vh, 4rem) 0 2rem;
+}
+
+.blog-list > .sort-controls {
+  justify-content: flex-end;
+  margin: -1rem 0 0.4rem;
+}
+
+.blog-entry-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 1rem;
+}
+
+.blog-entry h2 {
+  margin: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.blog-entry h2,
+.sp-item .kbar-title {
+  font-family: var(--subheading, var(--serif));
+  font-size: 1.15rem;
+  font-weight: var(--subheading-weight, var(--serif-weight));
+  line-height: 1.4;
+}
+
+.blog-entry-meta,
+.search-result-date,
+.search-result-context {
+  font-size: 0.9rem;
+  font-family: var(--ui-font);
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.blog-entry-meta {
+  /* The second line belongs beside the description, without pushing it down. */
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+
+.blog-entry p {
+  --reading-size: 1rem;
+  --reading-leading: 1.6rem;
+  margin: 0.35rem 0 0;
+  color: var(--reading-color);
+  font-size: var(--reading-size);
+  line-height: var(--reading-leading);
+  font-weight: var(--reading-weight);
+}
+
+.tag-cloud {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  column-gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-cloud-item {
+  display: flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding-block: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+.item-count {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.count-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.count-heading > span:nth-child(2),
+.sp-facet .item-count,
+.kbar-item .item-count {
+  flex: 0 0 var(--facet-count-column, 2.75rem);
+  text-align: center;
+}
+
+/* Put the rules on the row so they span the full width of the link and its accent bar. */
+:is(.sp-item, .blog-entry) {
+  border-block-end: 1px solid var(--border);
+}
+
+#sp-message,
+.sp-item:first-child,
+.blog-entry:first-of-type {
+  border-block-start: 1px solid var(--border);
+}
+
+:is(.sp-item-link, .blog-entry-link) {
+  border-inline-start: var(--highlight-rule-width) solid transparent;
+  padding: 0.45rem 0.65rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+:is(.sp-item-link, .blog-entry-link):is(:hover, :focus-visible) {
+  border-inline-start-color: var(--accent);
+  color: var(--text);
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .blog-list h1,
+  .page-header h1 {
+    font-size: clamp(2.35rem, 9vw, 3rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .blog-list h1 {
+    margin: 0 0 1.15rem;
+  }
+
+  .blog-list > .sort-controls {
+    --search-control-size: 0.94rem;
+    justify-content: flex-start;
+    margin: 0 0 0.3rem;
+  }
+
+  .collection-list > .sort-controls {
+    justify-content: flex-end;
+  }
+
+  .tag-cloud-item {
+    align-items: center;
+    min-block-size: var(--tap-target);
+  }
+
+  .page-header {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 500px) {
+  /* Give the description the full width under the title and date. */
+  .blog-entry-meta { grid-row: 1; gap: 0; }
+  .blog-entry-link > p { grid-column: 1 / -1; }
+}
+
+@media (width < 360px) {
+  .blog-entry-link { display: block; }
+
+  .blog-entry-meta {
+    align-items: flex-start;
+    margin-block-start: 0.25rem;
+  }
+}
+
+/* ── 404 ── */
+
+.notfound {
+  padding: 3rem 0;
+}
+
+.notfound-code {
+  font-size: 4.6rem;
+  line-height: 1;
+  color: var(--border);
+  margin: 0 0 0.6rem;
+}
+
+.notfound h1 {
+  font-size: 1.7rem;
+  margin: 0 0 0.8rem;
+}
+
+.notfound-hint {
+  --reading-size: 1rem;
+  --reading-leading: 1.7rem;
+  color: var(--muted);
+  max-width: 30rem;
+}
+
+:root:not([data-prose-preview]) .notfound-hint {
+  max-width: calc(30rem * var(--text-stretch));
+}
+
+.notfound-hint kbd {
+  font-family: var(--ui-font);
+  font-size: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  padding: 0.05rem 0.35rem;
+}

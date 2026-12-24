@@ -1,3 +1,4 @@
+import { compactControls } from '../styles/media.mjs';
 import { indexFacets } from '../lib/search-engine';
 import { WRITING_COLLECTIONS } from '../lib/site-actions.mjs';
 import type { SearchMode } from '../lib/search-matching';
@@ -240,7 +241,7 @@ export function knownTags(): string[] {
   return indexFacets ? [...indexFacets.docsByTag.keys()].sort() : [];
 }
 
-export const compactSearchUI = matchMedia('(max-width: 640px), (pointer: coarse)');
+export const compactSearchUI = matchMedia(compactControls);
 
 export function filterValues(chips: Chip[]) {
   return {

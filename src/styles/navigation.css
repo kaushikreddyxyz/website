@@ -1,0 +1,229 @@
+/* ── Menubar and footer ── */
+
+/* Adapt the navigation layout while keeping labels and icons at one size. */
+.topbar, .site-footer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--accent);
+  color: var(--ink-on-accent);
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.topbar {
+  flex: none;
+  height: var(--chrome-h);
+  container: masthead / inline-size;
+  gap: 2em;
+  z-index: 60;
+  white-space: nowrap;
+}
+
+.site-name { margin-inline-start: var(--chrome-inset); }
+.name-short { display: none; }
+.nav-toggle { display: none; }
+
+/* The same links are inline on wide screens and a native popover on small ones. */
+.nav-links {
+  position: static;
+  margin: 0 var(--chrome-inset) 0 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  color: inherit;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 3vw, 1.4rem);
+}
+
+.topbar :is(a, button) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nav-search svg {
+  flex: none;
+  /* Center the lens on the label, accounting for the handle. */
+  transform: translateY(-0.08em);
+}
+
+.nav-search {
+  --inline-icon-size: var(--icon-size);
+  background: none;
+  border: none;
+  font-size: inherit;
+  line-height: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+
+@media (--compact-controls) {
+  .nav-links a,
+  .nav-search {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--chrome-h);
+  }
+
+  .nav-search {
+    justify-content: center;
+    min-inline-size: var(--tap-target);
+  }
+}
+
+/* Measure the bar excluding the scrollbar. Keep type and icon sizes fixed.
+   Drop the Search label, use KR, then show all links in the popover. */
+@container masthead (width < 29em) {
+  .nav-links { margin-inline-end: max(0px, var(--chrome-inset) - 12px); }
+  .nav-search {
+    margin-inline-start: -10px;
+    min-inline-size: var(--tap-target);
+    justify-content: center;
+  }
+  .nav-search svg { transform: none; }
+  .nav-search .ui-text { display: none; }
+}
+
+@container masthead (width < 24em) {
+  .name-full { display: none; }
+  .name-short { display: inline; }
+}
+
+@container masthead (width < 17.5em) {
+  .nav-toggle {
+    display: grid;
+    place-items: center;
+    width: var(--chrome-h);
+    height: var(--chrome-h);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .nav-toggle .nav-close,
+  .nav-toggle:has(+ :popover-open) .nav-bars,
+  .nav-links:not(:popover-open) { display: none; }
+  .nav-toggle:has(+ :popover-open) .nav-close { display: block; }
+
+  .nav-links:popover-open {
+    position: absolute;
+    inset: var(--chrome-h) 0 auto;
+    width: auto;
+    max-height: calc(100dvh - var(--chrome-h));
+    overflow-y: auto;
+    margin: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .nav-links > * {
+    flex: none;
+    padding-inline: var(--chrome-inset);
+  }
+  .nav-search {
+    margin: 0;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.4em;
+  }
+  .nav-search .ui-text { display: inline-block; }
+  .nav-links :focus-visible, .nav-toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+}
+
+/* ── Footer ── */
+
+.site-footer {
+  /* Match the link hover ink over green. WebKit darkens opaque selections. */
+  --link-highlight: color-mix(in srgb, var(--text) 50%, transparent);
+  z-index: 45; /* above the rail (40): the rail never draws over the footer */
+  min-height: var(--chrome-h);
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0 var(--chrome-inset);
+  margin-top: var(--footer-gap);
+}
+
+.site-footer p {
+  margin: 0;
+  flex: none;
+  white-space: nowrap;
+}
+
+.site-footer p a {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--chrome-h);
+  padding-inline: 0.5rem;
+  margin-inline: -0.5rem;
+}
+
+.site-footer .menu-action:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -3px;
+}
+
+.site-footer .icon-row {
+  gap: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.site-footer .icon-link {
+  --icon-surface: var(--accent);
+  justify-content: center;
+  flex: none;
+  inline-size: var(--chrome-h);
+  min-block-size: var(--chrome-h);
+  border-radius: var(--radius-small);
+  color: inherit;
+}
+
+@media (min-width: 480px) {
+  /* Align the visible mark with Search, letting its hit area use the inset. */
+  .site-footer .icon-link:last-child {
+    margin-inline-end: calc((var(--icon-size) - var(--chrome-h)) / 2);
+  }
+}
+
+.site-footer .icon-link:focus-visible { outline-color: var(--ink-on-accent); }
+
+.site-footer .icon-link:is(:hover, :focus-visible) {
+  --icon-interior: var(--footer-active-interior, var(--ink-on-accent));
+  color: var(--footer-active-ink, var(--text));
+}
+
+@media (width < 480px) {
+  .site-footer {
+    /* Keep the header's outer insets, with tighter spacing between rows. */
+    flex-direction: column;
+    gap: 0;
+    padding: calc((var(--chrome-h) - var(--wrapped-row)) / 2) 0;
+  }
+
+  .site-footer p a,
+  .site-footer .icon-link { min-block-size: var(--wrapped-row); }
+
+  /* Let the line breaker distribute the inline icons evenly across rows. */
+  .site-footer nav { max-inline-size: 100%; }
+  .site-footer .icon-row {
+    display: block;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .site-footer .icon-link { vertical-align: top; }
+}
+
+@media (width < 480px) and (pointer: fine) {
+  .site-footer .icon-link { inline-size: clamp(2.1rem, 13.5vw, 2.5em); }
+}

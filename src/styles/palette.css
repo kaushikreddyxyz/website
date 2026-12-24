@@ -1,0 +1,401 @@
+/* ── Search palette ── */
+
+.kbar-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--palette-backdrop);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  z-index: 500;
+  display: none;
+}
+
+.kbar-overlay.open {
+  display: block;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root { --palette-backdrop: rgb(24 33 28 / 32%); }
+  .kbar-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.kbar {
+  --kbar-top: clamp(3.5rem, 13dvh, 8rem);
+  --kbar-viewport-height: 100dvh;
+  --kbar-viewport-top: 0px;
+  position: absolute;
+  top: calc(var(--kbar-viewport-top) + var(--kbar-top));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(41rem, calc(100% - 2rem));
+  max-height: calc(var(--kbar-viewport-height) - var(--kbar-top) - 1rem);
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--accent) 88%, var(--bg));
+  border-radius: var(--radius-large);
+  box-shadow: 0 10px 28px rgb(24 33 28 / 14%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.kbar-inputrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 3.5rem;
+  padding: 0.65rem 1.05rem;
+}
+
+.kbar[data-view="search"] .kbar-inputrow {
+  border-block-end: 1px solid var(--border);
+}
+
+.kbar-query,
+.kbar-chiprow {
+  display: contents;
+}
+
+.kbar-progress {
+  height: 2px;
+  position: absolute;
+  inset: 0 0 auto;
+  background: transparent;
+}
+
+.kbar-progress span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: var(--accent);
+}
+
+.kbar-progress.loading span {
+  width: 100%;
+  opacity: 0.45;
+}
+
+.kbar-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--ui-font);
+  font-size: var(--search-input-size);
+  color: var(--text);
+  padding: 0;
+  flex: 1;
+  min-width: 10rem;
+}
+
+.kbar-close {
+  display: none;
+}
+
+.kbar-results {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0.45rem;
+  min-height: 0;
+  max-height: min(48dvh, 29rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.kbar-results:empty {
+  display: none;
+}
+
+.kbar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.48rem 0.6rem;
+  cursor: pointer;
+}
+
+.kbar-label {
+  padding: 0.4rem 0.6rem 0.15rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.kbar-item:has(.search-result-date) {
+  align-items: baseline;
+}
+
+/* Keycap: fixed rounded square; flex centering + block svg keeps glyphs
+   optically centered (no baseline slack under an inline svg/character). */
+.kbar-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.28rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  font-family: var(--ui-font);
+  font-size: 0.68rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.kbar-key svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+}
+
+/* Return-key affordance: only the highlighted row shows it. */
+.kbar-go {
+  display: inline-flex;
+  visibility: hidden;
+}
+
+.kbar-item.active .kbar-go {
+  visibility: visible;
+}
+
+.kbar-ext {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.kbar-ext svg {
+  display: block;
+}
+
+.kbar-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.kbar-title {
+  display: block;
+  font-size: 0.95rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.kbar-crumb {
+  color: var(--muted);
+}
+
+.kbar-snippet {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--reading-color);
+  white-space: nowrap;
+  overflow: hidden;
+  margin-top: 0.1rem;
+}
+
+.kbar-kind {
+  font-size: 0.7rem;
+  color: var(--muted);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kbar-more {
+  column-gap: var(--inline-icon-gap);
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.kbar-more-arrow {
+  opacity: 0.6;
+}
+
+.kbar-ranktoggle {
+  margin-left: auto;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--ui-font);
+  font-size: 0.72rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.kbar-ranktoggle:hover {
+  color: var(--text);
+}
+
+.kbar-commandbar {
+  min-height: 1.85rem;
+  padding: 0.1rem 1.05rem 0.35rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.kbar-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  padding: 0.45rem 1.05rem;
+  border-top: 1px solid var(--border);
+}
+
+.kbar-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.kbar-full-search {
+  margin-inline-start: auto;
+  border-radius: var(--radius-small);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.kbar-hints span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.kbar-complete[hidden],
+.kbar:not(:has(.kbar-input:focus)) .kbar-complete,
+.kbar:has(.kbar-results:empty) .kbar-row-hint {
+  display: none;
+}
+
+.kbar-cmd {
+  font-family: var(--ui-font);
+}
+
+@media (max-width: 480px) {
+  .kbar-item:has(.search-result-meta) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.2rem 0.6rem;
+  }
+
+  .kbar-item:has(.search-result-meta) .kbar-main {
+    display: contents;
+  }
+
+  .kbar-item:has(.search-result-meta) .kbar-title,
+  .kbar-item:has(.search-result-meta) .kbar-crumb {
+    --fade-axis: inline;
+    --fade-upper-lines: none;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .kbar-item:has(.search-result-meta) .kbar-snippet {
+    grid-column: 1 / -1;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .kbar-item .search-result-meta {
+    grid-area: 1 / 2;
+  }
+}
+
+@media (--compact-controls) {
+  .kbar-hints,
+  .kbar-footer:has(.kbar-full-search[hidden]) {
+    display: none;
+  }
+
+  .kbar {
+    --kbar-top: 0.75rem;
+    --search-control-size: max(14px, 0.84rem);
+    -webkit-tap-highlight-color: var(--search-highlight);
+  }
+
+  .kbar-inputrow {
+    flex-shrink: 0;
+    --close-reserve: 2.45rem;
+    padding-inline-end: calc(1.05rem + var(--close-reserve));
+    max-block-size: max(3.5rem, min(9rem, calc(var(--kbar-viewport-height) * 0.38)));
+    overflow-y: auto;
+  }
+
+  .kbar-input {
+    min-width: min(6rem, 100%);
+  }
+
+  @supports (field-sizing: content) {
+    .kbar-input {
+      field-sizing: content;
+      flex-basis: auto;
+      max-width: 100%;
+    }
+  }
+
+  .kbar-close {
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    position: absolute;
+    inset-block-start: 0.18rem;
+    inset-inline-end: 0.35rem;
+    inline-size: var(--tap-target);
+    block-size: var(--tap-target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-medium);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .kbar-results {
+    max-height: none;
+  }
+
+  .kbar .kbar-title {
+    --fade-axis: block;
+    --fade-upper-lines: var(--opaque-above-last-line);
+    max-block-size: 2lh;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .kbar .kbar-snippet {
+    font-size: max(13px, 0.8rem);
+  }
+
+  .kbar-go {
+    display: none;
+  }
+
+  .kbar-full-search:not([hidden]) {
+    min-block-size: var(--compact-target);
+  }
+}
+
+@media (max-width: 360px) {
+  /* The close button occupies the query line. Let the controls below use
+     the full field width so they can stay together on the smallest phones. */
+  .kbar[data-view="search"] .kbar-inputrow:has(.kbar-options:not([hidden])) {
+    padding-inline-end: 1.05rem;
+  }
+
+  .kbar[data-view="search"] .kbar-inputrow:has(.kbar-options:not([hidden])) .kbar-query {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    inline-size: calc(100% - var(--close-reserve));
+  }
+}

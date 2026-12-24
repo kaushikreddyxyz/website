@@ -1,0 +1,202 @@
+/* ── Article outline ── */
+
+.article-outline {
+  --toggle-width: var(--compact-target);
+  --reading-size: 0.9rem;
+  --reading-leading: calc(var(--reading-size) * 1.45);
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--ui-font);
+  font-size: var(--reading-size);
+  line-height: 1.45;
+}
+
+.article-outline summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--toggle-width);
+  align-items: center;
+  min-height: var(--outline-bar-height, 44px);
+  border-block: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  list-style: none;
+}
+
+.outline-caption {
+  min-inline-size: 0;
+  padding: 0.35rem 0.5rem;
+  font-size: 1.43em;
+  overflow-wrap: anywhere;
+}
+
+.article-outline summary::-webkit-details-marker { display: none; }
+.article-outline summary > svg { justify-self: center; }
+
+.article-outline progress {
+  position: absolute;
+  inset-inline-start: 0;
+  /* Center the full track on the title divider. The fill shares its height. */
+  top: calc(var(--outline-header-height) - 2px);
+  width: 100%;
+  height: 3px;
+  appearance: none;
+  pointer-events: none;
+  border: 0;
+  background: var(--border);
+  color: var(--accent);
+}
+.article-outline progress::-webkit-progress-bar { background: inherit; }
+.article-outline progress::-webkit-progress-value { background: var(--accent); }
+.article-outline progress::-moz-progress-bar { background: var(--accent); }
+
+.outline-scroll {
+  max-height: min(50dvh, calc(100dvh - var(--outline-header-height, 40px)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: var(--bg);
+  border-block-end: 1px solid var(--border);
+  padding-block: 0.4rem;
+}
+
+.article-outline ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.article-outline ul ul { padding-inline-start: 0.8rem; }
+.article-outline li { margin: 0; }
+
+.outline-row {
+  display: flex;
+  border-inline-start: var(--highlight-rule-width) solid transparent;
+}
+.outline-row a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  font-family: var(--prose-font);
+  font-weight: var(--reading-weight);
+  color: var(--muted);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  overflow: clip;
+}
+.outline-row button {
+  display: grid;
+  place-items: center;
+  min-width: var(--toggle-width);
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+/* Match the initial desktop view before the article module has loaded.
+   Without scripting leave all subsection links accessible in the disclosure. */
+@media (scripting: enabled) {
+  .article-outline:not([data-ready]) ul ul { display: none; }
+}
+@media (scripting: none) {
+  .outline-row button, .post-actions [data-copy-bibtex] { display: none; }
+}
+.outline-row:has(a[aria-current], :focus-visible),
+.outline-row:hover {
+  border-inline-start-color: var(--accent);
+  background: var(--ruled-highlight);
+  color: var(--text);
+}
+.outline-row:is(:hover, :focus-within) a,
+.outline-row a[aria-current] { color: var(--text); }
+.article-outline :is(button, a, summary):focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+@media (--wide-outline) {
+  .post:has(> .article-outline) {
+    --outline-space: min(19rem, calc((100vw - var(--measure)) / 2));
+    --outline-gap: 1.6rem;
+    display: grid;
+    grid-template-columns: calc(var(--outline-space) - var(--outline-gap)) minmax(0, 1fr);
+    column-gap: var(--outline-gap);
+    margin-inline-start: calc(-1 * var(--outline-space));
+  }
+  .post:has(> .article-outline) > :not(.article-outline) { grid-column: 2; }
+  .article-outline {
+    grid-area: 2 / 1;
+    align-self: start;
+    margin-block-start: var(--outline-start, 0px);
+    top: 1.5rem;
+  }
+  .article-outline summary {
+    border-inline-start: var(--highlight-rule-width) solid transparent;
+    min-height: 2.1rem;
+    border-block-start: 0;
+  }
+  .article-outline summary:is(:hover, :focus-visible) {
+    background: var(--ruled-highlight);
+    border-inline-start-color: var(--accent);
+  }
+  .outline-scroll {
+    position: static;
+    max-height: calc(100dvh - var(--outline-header-height, 2.1rem) - 3rem);
+    border-block-end: 0;
+  }
+}
+
+@media (--mobile-outline) {
+  .article-outline details:not([open]) .outline-caption {
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  /* The enhanced outline first appears after scrolling past the first heading.
+     Give the prose its final position while the module is still downloading. */
+  @media (scripting: enabled) {
+    .article-outline:not([data-ready]) { display: none; }
+    .article-outline + .post-content > :first-child { margin-block-start: 0; }
+  }
+  /* Mask overhanging bullets at the sides, ending at the progress bar. */
+  .article-outline[data-ready] details[open] {
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    background: var(--bg);
+  }
+  /* The side borders share the title divider and progress bar's outer edges. */
+  .outline-scroll {
+    border-inline: 1px solid var(--border);
+  }
+  /* The sticky bar reserves one closed row. The list and progress overflow
+     together, keeping the track outside the scrollable area. */
+  .article-outline[data-ready] .outline-scroll {
+    max-height: min(50dvh, calc(100dvh - var(--outline-header-height, 40px) - 3px));
+    border-block-end: 0;
+  }
+  .article-outline[data-ready] details[open] + progress:not([hidden]) {
+    position: static;
+    display: block;
+  }
+
+  /* The expanded title may wrap. Keep the activation line and anchor offsets
+     at the height of the collapsed bar so the active section stays put. */
+  .post { --outline-bar-height: 44px; }
+  .article-outline[data-ready] {
+    block-size: var(--outline-bar-height);
+    margin-block-end: calc(-1 * var(--outline-bar-height));
+  }
+  .article-outline[data-pinned] { margin-block-end: 1rem; }
+  .article-outline[data-ready] + .post-content > :first-child { margin-block-start: 0; }
+  .article-outline[data-ready]:not([data-docked]) { visibility: hidden; }
+  .article-outline + .post-content [id]:not([data-outline-first]),
+  .article-outline[data-pinned] + .post-content [data-outline-first] {
+    scroll-margin-top: calc(var(--outline-bar-height) + 10px);
+  }
+  .outline-row a, .outline-row button { min-height: var(--compact-target); }
+}

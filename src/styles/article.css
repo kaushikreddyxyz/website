@@ -1,0 +1,649 @@
+/* ── Post header ── */
+
+.post {
+  /* NOT margin auto: inside the flex-column main, auto cross-axis
+     margins cancel stretch and the article shrink-to-fits its widest
+     child (breaks pages with wide content). The container centers. */
+  margin: 0;
+}
+
+.post-header {
+  margin-bottom: 1.8rem;
+}
+
+/* The title, date and tags share the same space on short and long posts.
+   Treat this as a minimum so larger text or extra lines always remain visible. */
+@media screen {
+  main:has(> .post:not(.agent-guide)) {
+    padding-block-start: clamp(1rem, 3svh, 2rem);
+  }
+
+  .post:not(.agent-guide) .post-header {
+    margin-block-end: 3.2rem;
+  }
+
+  .post:not(.agent-guide) .post-title-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-block-size: 24rem;
+    padding-block: 1rem;
+  }
+
+  /* An opening heading must not add its section margin on top of the
+     header gap, including when the outline puts the body in a grid. */
+  .post:not(.agent-guide) .post-content > :first-child {
+    margin-block-start: 0;
+  }
+}
+
+.post-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.85rem;
+  white-space: nowrap;
+  margin-block-end: 1.25rem;
+  color: var(--muted);
+  font-size: 0.97rem;
+}
+
+/* Give titles a little more width than the reading column on large screens. */
+.post-header .post-kicker + h1 {
+  align-self: center;
+  inline-size: max(100%, min(60rem, 91vw));
+  margin-block-end: 1.25rem;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.post-header h1 {
+  font-family: var(--heading);
+  font-size: 3rem;
+  letter-spacing: 0;
+  margin: 0 0 0.7rem;
+  line-height: 1.15;
+}
+
+/* Keep the existing tablet line breaks until there's room for the full listing title size. */
+@media screen and (width > 640px) {
+  .post:not(.agent-guide) .post-header h1 {
+    font-size: clamp(3rem, 5.6vw, var(--page-title-size));
+  }
+}
+
+/* Article exports */
+.article-links {
+  white-space: nowrap;
+}
+
+.pdf-link + .menu-action {
+  margin-inline-start: 0.85rem;
+}
+
+.paper-byline {
+  margin-top: 2.2rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.paper-authors {
+  color: var(--reading-color);
+}
+
+.paper-authors > span {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.paper-authors sup {
+  color: var(--accent);
+  font-size: 0.72em;
+  line-height: 0;
+}
+
+.paper-affiliations {
+  columns: 18rem 2;
+  column-gap: 1.5rem;
+  padding: 0;
+  margin: 0.65rem 0 0;
+}
+
+.paper-affiliations li {
+  margin-inline-start: 1.8rem;
+  break-inside: avoid;
+}
+
+.paper-affiliations li::marker,
+.paper-contributions > span > span {
+  color: var(--accent);
+}
+
+.paper-contributions > span {
+  display: block;
+  padding-inline-start: 0.8em;
+  text-indent: -0.8em;
+  text-wrap: balance;
+}
+
+.paper-byline p {
+  margin: 0.65rem 0 0;
+  white-space: pre-line;
+}
+
+.post-meta,
+.post-reading,
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+.post-reading {
+  justify-content: center;
+}
+
+.post-meta {
+  font-size: 0.97rem;
+  font-family: var(--ui-font);
+  color: var(--muted);
+}
+
+.post:not(.agent-guide) .post-meta {
+  padding-block: 0.8rem;
+  border-block: 1px solid var(--border);
+}
+
+.post-meta > * {
+  white-space: nowrap;
+}
+
+.post-actions {
+  margin-inline-start: auto;
+}
+
+@media (pointer: coarse) {
+  .export-action { min-block-size: var(--tap-target); }
+  .post-actions button.export-action { min-inline-size: var(--tap-target); justify-content: center; }
+}
+
+.post-collection {
+  display: inline-flex;
+  align-items: center;
+}
+
+.post-header .tags {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.1rem;
+  margin-block-end: 1.25rem;
+}
+
+.post-header .tags a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+@media (--compact-controls) {
+  .post-header .tags a { min-width: var(--tap-target); min-height: var(--wrapped-row); justify-content: center; }
+  .post-header .tags { row-gap: 0; }
+}
+
+@media (max-width: 640px) {
+  .post-header h1 {
+    font-size: clamp(2.15rem, 8.5vw, 2.7rem);
+    overflow-wrap: anywhere;
+  }
+
+  .post-header {
+    margin-bottom: 1.4rem;
+  }
+
+  .post:not(.agent-guide) .post-header {
+    margin-block-end: 2.75rem;
+  }
+
+  .post-kicker,
+  .post-header .post-kicker + h1,
+  .post-header .tags { margin-block-end: 0.75rem; }
+  .post:not(.agent-guide) .post-meta { padding-block: 0.72rem; }
+  .post-meta, .post-reading, .post-actions, .post-header .tags { column-gap: 0.75rem; }
+
+  .post-collection {
+    min-block-size: var(--tap-target);
+  }
+}
+
+@media (max-width: 500px) {
+  .post-meta, .post-actions { justify-content: center; text-align: center; }
+  .post-actions { flex-basis: 100%; margin-inline-start: 0; }
+  .post:not(.agent-guide) .post-meta { row-gap: 0.5rem; }
+}
+
+/* ── Post content ── */
+
+.post-content {
+  --reading-size: 1.2rem;
+  font-size: 1.28rem;
+  line-height: 1.4;
+  /* Nested prose and table cells inherit the same ink as body paragraphs. */
+  color: var(--reading-color);
+}
+
+.post-content h1 { color: var(--text); }
+
+.post-content :is(h2, h3, h4, h5, h6) {
+  margin-bottom: 0.7rem;
+  letter-spacing: 0;
+  line-height: 1.25;
+  color: var(--text);
+  font-weight: var(--subheading-weight, 400);
+  overflow-wrap: anywhere;
+}
+
+/* Size carries the hierarchy. */
+.post-content h2 {
+  font-size: 2rem;
+  margin-top: 3.4rem;
+}
+
+.post-content h3 {
+  font-size: 1.5rem;
+  margin-top: 2.5rem;
+}
+
+.post-content h4 {
+  font-size: 1.18rem;
+  margin-top: 2rem;
+}
+
+.post-content h5 {
+  font-size: 1.1rem;
+  margin-top: 1.7rem;
+}
+
+.post-content h6 {
+  font-size: 1rem;
+  margin-top: 1.5rem;
+}
+
+.post-content p {
+  margin: 1.2rem 0;
+}
+
+@media (max-width: 640px) {
+  .post-content h2 {
+    font-size: 1.7rem;
+  }
+}
+
+.post-content > :where(p, ul, ol, blockquote, dl) {
+  font-size: var(--reading-size);
+  line-height: var(--reading-leading);
+  font-weight: var(--reading-weight);
+}
+
+/* Use the Medium cut for inline emphasis. */
+.post-content strong,
+.post-content b {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.post-content ul,
+.post-content ol {
+  margin: 1rem 0;
+  padding-left: 1.3rem;
+}
+
+.post-content li {
+  margin: 0.3rem 0;
+}
+
+
+.post-content blockquote {
+  margin: 1.5rem 0;
+  padding: 0.7rem 1.1rem;
+  color: inherit;
+  font-style: italic;
+}
+
+.post-content blockquote p:first-child {
+  margin-top: 0;
+}
+
+.post-content blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.post-content hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 2.5rem 0;
+}
+
+.post-content table {
+  --reading-size: 0.88rem;
+  --reading-leading: calc(var(--reading-size) * 1.4);
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--reading-size);
+  margin: 1.2rem 0;
+}
+
+.post-content .table-scroll {
+  overflow-x: auto;
+  margin: 1.2rem 0;
+}
+
+.post-content .table-scroll > table {
+  margin: 0;
+}
+
+.post-content th,
+.post-content td {
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.post-content th {
+  font-weight: 500;
+  --reading-size: 0.82rem;
+  font-size: var(--reading-size);
+  color: var(--muted);
+}
+
+/* ── Code ── */
+
+.post-content code {
+  font-family: var(--mono);
+  font-weight: 400;
+}
+
+.post-content :not(pre)>code {
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+  padding: 0.12rem 0.3rem;
+  background: var(--ruled-highlight);
+  border-radius: var(--radius-small);
+}
+
+.post-content pre {
+  max-height: 40rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-medium);
+  background-color: var(--code-bg) !important; /* Shiki inlines its own */
+  border: 1px solid var(--accent);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* Constrain the rendered block, including after a resize, font swap or disclosure. */
+.post-content pre,
+.post-content .katex-display > .katex {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+}
+
+.code-wrapper {
+  position: relative;
+  padding-right: 2.5rem;
+  margin: 1.2rem 0;
+}
+
+/* Sticky rail: zero-height strip that rides the page scroll so the copy
+   button stays reachable partway down a tall block. */
+.copy-rail {
+  position: sticky;
+  top: 0.75rem;
+  height: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.copy-rail .copy-button {
+  margin-right: -2.5rem;
+  pointer-events: auto;
+}
+
+.copy-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.35rem;
+  opacity: 0;
+  transition: opacity 150ms ease, color 150ms ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  border-radius: var(--radius-small);
+}
+
+.copy-button:hover {
+  color: var(--text);
+}
+
+.copy-button:focus {
+  outline: none;
+}
+
+.copy-button:focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.copy-button.copied,
+.copy-inline.copied,
+.copy-button.copied:hover,
+.copy-inline.copied:hover {
+  /* the checkmark is green and nothing else — hover must not restyle it */
+  color: var(--accent);
+}
+
+.post-content .code-wrapper:hover .copy-button,
+.post-content .katex-display:hover .copy-button-math,
+.copy-button:focus-visible {
+  opacity: 1;
+}
+
+.copy-button.copied,
+.copy-inline.copied,
+.post-content .code-wrapper:hover .copy-button.copied,
+.post-content .katex-display:hover .copy-button.copied {
+  opacity: 1;
+  animation: checkin 300ms ease;
+}
+
+@keyframes checkin {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@media (--compact-controls) {
+  .post-content .copy-button {
+    opacity: 1;
+  }
+}
+
+/* ── Images, figures, video ── */
+
+.post-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-medium);
+}
+
+/* A paragraph whose sole content is an image is a standalone figure
+   without a caption — center it like captioned figures. */
+.post-content p > img:only-child {
+  display: block;
+  margin: 0 auto;
+}
+
+.post-content figure {
+  margin: 2.2rem 0;
+}
+
+/* Center images narrower than the measure so they don't hug the left edge */
+.post-content figure img,
+.post-content figure video {
+  display: block;
+  margin: 0 auto;
+}
+
+.post-content figcaption {
+  --reading-size: 0.9rem;
+  --reading-leading: calc(var(--reading-size) * 1.5);
+  font-size: var(--reading-size);
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 0.65rem;
+  padding: 0 1.5rem;
+}
+
+.post-content video {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-medium);
+  background: var(--text);
+}
+
+/* Responsive external embeds (YouTube etc.) */
+.post-content .embed-video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+}
+
+.post-content .embed-video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: var(--radius-medium);
+}
+
+/* ── Math ── */
+
+/* Keep wide formulas scrollable in place, including in the narrow sidenote rail.
+   An inline grid keeps the equation's own baseline aligned with the prose. */
+.post-content .katex:not(.katex-display > .katex) {
+  display: inline-grid;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: baseline;
+}
+
+.post-content .katex-display {
+  position: relative;
+  margin: 1.5rem 0;
+  padding-right: 2.5rem;
+}
+
+.post-content .katex-display > .katex {
+  max-width: 100%;
+  max-height: 75vh;
+}
+
+.post-content sup {
+  font-size: 0.68em;
+  line-height: 0;
+  vertical-align: baseline;
+  position: relative;
+  top: -0.45em;
+  margin-left: 1px;
+}
+
+.post-content blockquote cite {
+  --reading-size: 0.875rem;
+  --reading-leading: calc(var(--reading-size) * 1.4);
+  display: block;
+  margin-top: 0.5rem;
+  font-style: normal;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.post-content details { margin-block: 1em; }
+.post-content details details { margin-inline-start: 1em; }
+.post-content details > summary {
+  /* Reserve the icon's width so it never wraps onto a line of its own. */
+  --chevron-space: calc(var(--inline-icon-size) + var(--inline-icon-gap));
+  padding-inline-end: var(--chevron-space);
+  cursor: pointer;
+  color: var(--accent);
+  list-style: none;
+  text-wrap: pretty;
+}
+.post-content summary::-webkit-details-marker { display: none; }
+.summary-chevron {
+  margin-inline: var(--inline-icon-gap) calc(-1 * var(--chevron-space));
+}
+
+/* All disclosures use the right-facing icon, turning down when expanded. */
+details[open] > summary > .summary-chevron,
+.article-outline details[open] > summary > svg,
+.outline-row button[aria-expanded="true"] > svg { rotate: 90deg; }
+
+/* ── Overflow safety ── */
+
+.post-content p,
+.post-content li,
+.post-content td,
+.post-content blockquote {
+  overflow-wrap: break-word;
+}
+
+/* ── Article crossposts, following any endnotes ── */
+
+.post-crossposts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.65rem;
+  margin-top: 2.2rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+  color: var(--reading-color);
+}
+
+.post-crossposts .icon-row {
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.post-crossposts .icon-link {
+  justify-content: center;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+}
+
+@media (--compact-controls) {
+  .post-crossposts .icon-link {
+    min-inline-size: var(--tap-target);
+    min-block-size: var(--tap-target);
+  }
+}

@@ -1,0 +1,294 @@
+/* ── Design tokens ── */
+
+/* Match advance widths measured across article titles and paragraphs during
+   font swap. Ascent/descent come from the webfonts, divided by size-adjust. */
+@font-face {
+  font-family: "Fragment Sans Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 106.4%;
+  ascent-override: 73.3%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Suisse Works Fallback";
+  src: local("Times New Roman"), local("Liberation Serif"), local("Tinos");
+  size-adjust: 119.5%;
+  ascent-override: 82.5%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --bg: #ffffff;
+  --text: #353535;
+  --muted: #656565;
+  --accent: #2a7a57;
+  --ink-on-accent: var(--bg);
+  --code-bg: var(--bg);
+  --palette-backdrop: rgb(24 33 28 / 20%);
+  --link-highlight: color-mix(in srgb, var(--accent) 14%, transparent);
+  --border: #e7e7e7;
+  --highlight-strength: 16%;
+  --highlight-rule-width: 3px;
+  --ruled-highlight: color-mix(in srgb, var(--accent) var(--highlight-strength), var(--bg));
+  --sans: "PP Fragment Sans", "Fragment Sans Fallback", -apple-system, system-ui, sans-serif;
+  --ui-font: var(--sans);
+  --prose-font: var(--sans);
+  --reading-weight: 375;
+  --text-stretch: 1.07;
+  --opaque-above-last-line: linear-gradient(to bottom, #000 calc(100% - 1lh), transparent 0);
+  --serif: "Suisse Works", "Suisse Works Fallback", Georgia, serif;
+  --serif-weight: 450;
+  --heading: var(--serif);
+  --page-title-size: 3.2rem;
+  --mono: "Suisse Intl Mono", "SF Mono", Menlo, monospace;
+  --reading-color: #454545;
+  --width: 55rem;
+  --measure: 50.5rem;
+  --menu-offset: 0.34em;
+  --menu-rule: 1.5px;
+  /* A standard tap target, a dense row control, and the height of the
+     site bars have independent jobs even when two sizes coincide. */
+  --tap-target: 44px;
+  --compact-target: 36px;
+  --chrome-h: 44px;
+  /* Match the distance between the reading and export rows after text scaling. */
+  --wrapped-row: 2.3rem;
+  --chrome-inset: clamp(10px, 3vw, 20px);
+  --icon-size: 1.2em;
+  --inline-icon-size: 0.86em;
+  --inline-icon-gap: 0.24em;
+  --footer-gap: 4rem;
+  --radius-small: 0.4rem;
+  --radius-medium: 0.7rem;
+  --radius-large: 1.15rem;
+}
+
+@media (pointer: coarse) {
+  :root { --wrapped-row: var(--chrome-h); }
+}
+
+/* ── Reset ── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  /* Keep the authored border radius as the fallback for rounded surfaces. */
+  corner-shape: squircle;
+}
+
+html {
+  font-size: 14.4px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+/* Keep the viewport width constant across short and scrolling pages,
+   including browsers with space-consuming custom scrollbars. */
+@media screen {
+  html { overflow-y: scroll; scrollbar-gutter: stable; }
+  html:has(.kbar-overlay.open) { overflow-y: hidden; }
+}
+
+body {
+  margin: 0;
+  font-family: var(--prose-font);
+  font-weight: var(--reading-weight);
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.7;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Reading metrics are inherited. Only controls and interface regions use
+   the compact face. Keep weight and size independent of this choice. */
+:where(.topbar, .site-footer, .menu-choice, .menu-action, .post-kicker, .kbar, .search-page, .sort-controls),
+button,
+input,
+select,
+textarea {
+  font-family: var(--ui-font);
+  font-weight: inherit;
+}
+
+/* Wrap text that shares a control with an icon, border, or background in .ui-text. */
+.ui-text {
+  display: inline-block;
+  text-decoration: inherit;
+}
+
+/* Pair text and an SVG with .with-icon. Menu controls do this automatically.
+   The gap comes from layout, never from a space typed beside the icon. */
+:where(.with-icon, .menu-action:has(> svg), .menu-choice:has(> svg)):not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--inline-icon-gap);
+}
+
+/* Arrows have more empty space inside their viewBox than the export icons. */
+:where(.sort-arrow, .kbar-full-search, .kbar-more, .post-content summary) {
+  --inline-icon-size: 1em;
+  --inline-icon-gap: 0.27em;
+}
+
+:where(.with-icon, .menu-action, .menu-choice) > svg,
+.inline-icon, .sort-arrow, .copy-inline > svg, .summary-chevron {
+  flex: none;
+  width: var(--inline-icon-size);
+  height: var(--inline-icon-size);
+}
+
+/* In running text, center the icon on the capitals of the surrounding font. */
+.inline-icon, .sort-arrow, .summary-chevron {
+  display: inline-block;
+  vertical-align: calc((1cap - var(--inline-icon-size)) / 2);
+}
+
+/* Scale compact UI text vertically without changing horizontal layout. */
+:where(
+  .ui-text, button:not(:has(svg, .ui-text), .sp-facet), input, select, textarea,
+  .site-name,
+  .page-updated, .blog-entry-meta, .search-result-date, .search-result-context, .blog-list > p, .post-kicker, .post-meta,
+  .sp-facet > span:not(.item-count),
+  .post-crossposts > span,
+  .kbar-item .kbar-title, .kbar-snippet, .kbar-label:not(.count-heading), .kbar-kind,
+  .filter-chip > span, .kbar-more > span:first-child,
+  #sp-count-value, .sp-count, .item-count, .count-heading > span,
+  .fontlab-head strong, .fontlab-group > p
+) {
+  scale: 1 var(--text-stretch);
+}
+
+/* A self scroll timeline is active only when content overflows on its axis.
+   Both keyframes use the same mask: this is a static fade, with no motion. */
+@keyframes fade-clipped-text {
+  from, to {
+    mask-image: linear-gradient(to right, #000 max(0px, calc(100% - 1.4em)), transparent),
+                var(--fade-upper-lines, none);
+  }
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  :where(.fade-overflow, .filter-chip > span, .kbar-title, .kbar-snippet, .kbar-crumb, .sp-line, .fontlab-sample) {
+    --fade-axis: inline;
+    --fade-upper-lines: none;
+    animation: fade-clipped-text auto linear both;
+    animation-timeline: scroll(self var(--fade-axis));
+  }
+}
+
+/* Leave a small gap above hash targets. */
+[id] {
+  scroll-margin-top: 10px;
+}
+
+::selection {
+  background: var(--link-highlight);
+  color: inherit;
+}
+
+/* ── Headings ── */
+
+h1,
+.outline-caption,
+.sp-group-title,
+.notfound-code {
+  font-family: var(--heading);
+  font-weight: var(--title-weight, var(--serif-weight));
+}
+
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--subheading, "PP Fragment Glare", Georgia, serif);
+}
+
+/* ── Layout ── */
+
+.container {
+  max-width: var(--measure);
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+  padding-top: clamp(1rem, 6vh, 3.5rem);
+  /* flex column so full-height children (the home hero) can stretch
+     and center themselves; block children behave identically */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Flex items refuse to shrink below their content's intrinsic width
+   (min-width: auto) — a page with very wide content (long unbroken
+   strings, wide tables) would expand past the container and shove the
+   text column rightward. Restore block-like shrinking. */
+main > * {
+  min-width: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Reading metrics shared by articles, summaries, excerpts and outlines. */
+
+.home-bio,
+.home-quick-links,
+.post-content {
+  --reading-leading: 1.8rem;
+}
+
+:root[data-prose-preview="light"] {
+  --reading-color: var(--text);
+}
+
+:root[data-prose-preview="light"] :is(.home-bio, .home-quick-links, .post-content) {
+  --reading-leading: 1.792rem;
+}
+
+:root[data-prose-preview="light"] .post-content {
+  --reading-size: 1.28rem;
+}
+
+/* Rows have their own leading and never paint inline link fills. */
+:where(.blog-entry-link > p, .outline-label, .sp-line) {
+  --prose-block-leading: var(--reading-leading);
+}
+
+/* Enlarge the text and wrapping width, then undo only the horizontal scaling. */
+:root:not([data-prose-preview]) :is(
+  .home-bio > p,
+  .blog-entry-link > p,
+  .post-content :where(p, ul, ol, dl, cite):not(:where(ul, ol, dl, p, table, figcaption, .footnotes, [data-footnotes], .sidenote) *),
+  .post-content figcaption,
+  :is(.sidenote, .footnote-body) > :where(p, ul, ol, dl),
+  .reading-text,
+  .outline-label,
+  .sp-line,
+  .notfound-hint
+):not(:has(img, video, iframe, pre, table, .katex-display)) {
+  width: calc(100% * var(--text-stretch));
+  font-size: calc(var(--reading-size) * var(--text-stretch));
+  line-height: var(--prose-block-leading, max(var(--reading-leading), var(--min-prose-leading, 0px)));
+  transform: scaleX(calc(1 / var(--text-stretch)));
+  transform-origin: left;
+}

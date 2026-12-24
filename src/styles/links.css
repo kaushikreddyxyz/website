@@ -1,0 +1,205 @@
+/* Plain anchors are text links. Menus, icons and larger hit areas opt out.
+   Inside a .link-target, only a .text-link label receives the inline fill. */
+a { color: var(--accent); }
+
+.link-target, .menu-choice, .menu-action { text-decoration: none; }
+
+/* Gecko selects the font's inline box. An ordinary unpadded link already
+   matches it. Blink and WebKit extend selections into the line spacing. */
+@supports not (-moz-appearance: none) {
+  :root {
+    --prose-selection-mask: linear-gradient(black, black);
+  }
+}
+@media screen {
+  :root {
+    --sans-prose: "PP Fragment Sans Prose", var(--sans);
+    --glare-prose: "PP Fragment Glare Prose", "PP Fragment Glare", Georgia, serif;
+    --prose-font: var(--sans-prose);
+    --min-prose-leading: calc(1.38em + 4px);
+  }
+  /* The Markdown renderer wraps linked headings in .prose-text. A separate
+     heading control (e.g. a permalink icon) must not change the type metrics. */
+  h1 { --linked-face: var(--linked-heading, var(--heading)); }
+  :is(h2, h3, h4, h5, h6) { --linked-face: var(--linked-subheading, var(--glare-prose)); }
+  :is(h1, h2, h3, h4, h5, h6):has(> .prose-text a, .text-link) {
+    font-family: var(--linked-face);
+    line-height: var(--min-prose-leading);
+  }
+
+  .prose-words {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding-block: var(--link-fill-padding, 0px);
+    mask-image: var(--prose-selection-mask, none);
+  }
+
+  /* Let a shorter substitute font paint its accents and descenders outside
+     its normal inline box. The paragraph still sets the line spacing. */
+  @supports (box-decoration-break: clone) and (not (-moz-appearance: none)) {
+    .prose-words, .prose-text a, .text-link {
+      line-height: normal;
+      --link-fill-padding: max(0px, 1.34em - 1lh) max(0px, 0.67em - 0.5lh);
+    }
+  }
+
+  /* WebKit uses the original 78% / 24% metrics. Supply the difference
+     as inline padding and leave the space between selected lines clear. */
+  @supports not (box-decoration-break: clone) {
+    :root, :is(h1, h2, h3, h4, h5, h6) {
+      --link-fill-padding: 0.32em 0.04em;
+      --fill-above: 0.83em;
+      --fill-below: max(0.55em, 0.5lh + 0.04em);
+    }
+    /* Suisse Works already has a 1.30em inline box. Applying Fragment's
+       padding here would join wrapped lines and push the rule out of view. */
+    :root[data-prose-face="Suisse Works"],
+    :root:not([data-heading-face]) h1,
+    :root[data-subheading-face="Suisse Works"] :is(h2, h3, h4, h5, h6) {
+      --link-fill-padding: 0px;
+      --fill-above: 0.65em;
+      --fill-below: max(0.65em, 0.5lh);
+    }
+    :root { --min-prose-leading: 1.7em; }
+    .prose-text { padding-block: calc((1lh - 1em) / 2); }
+    /* With an inline copy control, WebKit paints the selection beside the
+       link down to the bottom of its rule. Leave that last pixel clear. */
+    p:has([data-copy]) .prose-words { clip-path: inset(-1em -1em 1px); }
+    /* The parent measures the font's natural height (1lh). The wrapped
+       label supplies the actual line spacing. Leave room for the rule in
+       taller replacement fonts. */
+    .writing-title .text-link, .prose-text { line-height: var(--min-prose-leading); }
+    .writing-title, :is(p, h1, h2, h3, h4, h5, h6):has(> .prose-text) {
+      line-height: normal;
+      --prose-block-leading: normal;
+      --half-line: calc(var(--min-prose-leading) / 2);
+      --fill-top: calc(var(--half-line) - var(--fill-above));
+      --rule-bottom: calc(var(--half-line) + var(--fill-below) + 1px);
+      &:not(:has(:focus-visible)) {
+        mask-image: repeating-linear-gradient(transparent 0 var(--fill-top),
+          black var(--fill-top) var(--rule-bottom), transparent var(--rule-bottom) var(--min-prose-leading));
+      }
+    }
+  }
+}
+
+.text-link,
+a:where([href]:not(.menu-choice, .menu-action, .link-target, .icon-link,
+  [data-footnote-ref], [data-footnote-backref], .sidenote-number, :has(img, svg, video, iframe))) {
+  /* One solid edge per fragment. The browser paints the selected text
+     independently, even when the hover fill is still rising. */
+  text-decoration: none;
+  border-block-end: 1px solid var(--accent);
+  padding-block: var(--link-fill-padding, 0px);
+  background-image: linear-gradient(var(--link-highlight), var(--link-highlight));
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  background-size: 100% 0;
+  background-position: 0% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 130ms ease-out, color 120ms;
+
+  &:is(:hover, :focus-visible), .link-target:is(:hover, :focus-visible) & {
+    color: color-mix(in srgb, var(--accent), var(--text));
+    background-size: 100% 100%;
+  }
+
+  /* Trim selection only when adjacent text has matching bounds. A plain
+     anchor in arbitrary HTML keeps the surrounding native selection. */
+  &:is(.prose-text a, .text-link):not(:focus-visible, :has(img, svg, video)) {
+    mask-image: var(--prose-selection-mask, none);
+  }
+}
+
+/* Actions always show the rule. Choices show it only while selected. */
+.menu-action {
+  color: var(--muted);
+}
+
+.menu-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.menu-action,
+.menu-choice:is([aria-current="page"], [aria-current="location"], [aria-expanded="true"], [aria-pressed="true"], [data-active]),
+details[open] > summary.menu-choice {
+  :where(.kbar, .search-page, .sort-controls) &.menu-choice {
+    color: var(--accent);
+  }
+  /* When there's an arrow or icon, underline just the label. */
+  &:not(:has(> .ui-text, > .menu-label)), & > :is(.ui-text, .menu-label) {
+    text-decoration: underline var(--menu-rule);
+    text-underline-offset: var(--menu-offset);
+    text-decoration-skip-ink: none;
+  }
+}
+
+.icon-row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.icon-link {
+  --icon-surface: var(--bg);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  transition: color 130ms;
+}
+
+/* One ink at rest. Keep lettering and facial details distinct on both
+   surfaces and let each logo supply its own colors on hover or focus. */
+.icon-link:not(:hover, :focus-visible) .brand-icon path {
+  fill: currentColor;
+}
+
+.icon-link:not(:hover, :focus-visible) .brand-icon [data-cutout] {
+  fill: var(--icon-surface);
+}
+
+.icon-link:is(:hover, :focus-visible) [data-halo] { display: none; }
+
+.icon-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Search, footer and crossposts scale with their labels. Dense squares
+   and fine linework get the same optical correction wherever they appear. */
+.icon-link:is([data-icon="cal"], [data-icon="linkedin"]) { --icon-size: 1.05em; }
+.icon-link[data-icon="huggingface"] { --icon-size: 1.35em; }
+.icon-link[data-icon="lesswrong"] { --icon-size: 1.5em; }
+
+.nav-search svg,
+.icon-link svg {
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.icon-link:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+
+.nav-icon {
+  display: inline-block;
+  vertical-align: -0.12em;
+  flex: none;
+}
+
+.home-quick-links button, .export-action {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  scale: none;
+}
+
+:is(.tag-cloud-item, .post-header .tags a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

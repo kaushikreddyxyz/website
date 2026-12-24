@@ -1,3 +1,4 @@
+import { narrowSearchQuery } from '../styles/media.mjs';
 import { index, loadIndex, onSearchUpdate } from '../lib/search-engine';
 import type { SearchMode } from '../lib/search-matching';
 import {
@@ -44,7 +45,7 @@ export function initSearchPage() {
   const spView = document.getElementById('sp-view')!;
   const viewButtons = [...spView.querySelectorAll<HTMLButtonElement>('[data-view]')];
   const sortControls = root.querySelector<HTMLElement>('[data-sort-controls]')!;
-  const narrowSearch = matchMedia('(max-width: 560px)');
+  const narrowSearch = matchMedia(narrowSearchQuery);
   const spModes = document.getElementById('sp-modes')!;
   const params = new URLSearchParams(location.search);
   const requestedPage = Number(params.get('page'));

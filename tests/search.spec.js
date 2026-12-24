@@ -321,6 +321,27 @@ async function searchControlPositions(page) {
   }));
 }
 
+for (const hasTouch of [false, true]) {
+  test.describe(hasTouch ? 'touch' : 'mouse', () => {
+    test.use({ hasTouch });
+    test('compact search pairs the palette close button with suppressed autofocus', async ({ page }) => {
+      for (const width of hasTouch ? [1024] : [640, 641]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/search/?mode=semantic');
+        const compact = hasTouch || width === 640;
+        // These widths still allow both result views, even with a touch keyboard.
+        await expect(page.locator('#sp-view')).toBeVisible();
+        const input = page.locator('#sp-input');
+        if (compact) await expect(input).not.toBeFocused();
+        else await expect(input).toBeFocused();
+        await page.keyboard.press('Control+K');
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await expect(page.locator('.kbar-close')).toBeVisible({ visible: compact });
+      }
+    });
+  });
+}
+
 test('the view switch stays between the count and sorting until the phone layout takes over', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
