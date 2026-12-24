@@ -2,6 +2,7 @@
 import { getEntry } from "astro:content";
 import SocialIcons from "../components/SocialIcons.astro";
 import "../styles/global.css";
+import "../styles/theme-preview.css";
 import "katex/dist/katex.min.css";
 import "../styles/fonts.css";
 import { tabTitle } from "../lib/format";
@@ -53,11 +54,36 @@ const structured = JSON.stringify({ "@context": "https://schema.org", "@graph": 
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link id="site-favicon" rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     <link rel="preload" href="/fonts/PPFragment-SansVariable.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
-      const prosePreview = new URLSearchParams(location.search).get("prose");
+      const previewParams = new URLSearchParams(location.search);
+      const previewRoot = document.documentElement;
+      function applyPreviewTheme(theme) {
+        const dark = theme === "dark";
+        if (dark) previewRoot.dataset.themePreview = "dark";
+        else delete previewRoot.dataset.themePreview;
+        document.getElementById("site-favicon")?.setAttribute("href", dark ? "/favicon-dark.png" : "/favicon.png");
+        try { sessionStorage.setItem("site-theme-preview", theme); } catch {}
+      }
+
+      let themePreview = previewParams.get("theme");
+      if (themePreview !== "dark" && themePreview !== "light") {
+        try { themePreview = sessionStorage.getItem("site-theme-preview"); } catch {}
+      }
+      applyPreviewTheme(themePreview === "dark" ? "dark" : "light");
+
+      document.addEventListener("site-toggle-theme", () => {
+        const theme = previewRoot.dataset.themePreview === "dark" ? "light" : "dark";
+        applyPreviewTheme(theme);
+        const url = new URL(location.href);
+        if (url.searchParams.has("theme")) {
+          url.searchParams.set("theme", theme);
+          history.replaceState(history.state, "", url);
+        }
+      });
+      const prosePreview = previewParams.get("prose");
       if (prosePreview === "light" || prosePreview === "airy") {
         document.documentElement.dataset.prosePreview = prosePreview;
       }

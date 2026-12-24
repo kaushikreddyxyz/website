@@ -895,6 +895,43 @@ test('homepage calendar stays in place when the embed fails to load', async ({ p
   expect(context.pages()).toEqual([page]);
 });
 
+test('/theme switches the current page and favicon in place', async ({ page }) => {
+  const article = '/blog/localizing-factual-recall/';
+  await page.goto(article + '?theme=dark&preview=1#limitations');
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    document.body.dataset.themeTest = 'original-page';
+  });
+  const scroll = await page.evaluate(() => window.scrollY);
+  const root = page.locator('html');
+  const icon = page.locator('link[rel="icon"]');
+  const dialog = page.getByRole('dialog', { name: 'Search and commands' });
+
+  async function toggle() {
+    await page.keyboard.press('Control+K');
+    await expect(dialog).toBeVisible();
+    const input = dialog.getByRole('combobox');
+    await input.fill('/theme');
+    await expect(dialog.getByRole('option')).toContainText('/theme');
+    await input.press('Enter');
+    await expect(dialog).toBeHidden();
+  }
+
+  await expect(icon).toHaveAttribute('href', '/favicon-dark.png');
+  await toggle();
+  await expect(root).not.toHaveAttribute('data-theme-preview', 'dark');
+  await expect(icon).toHaveAttribute('href', '/favicon.png');
+  await expect(page).toHaveURL(article + '?theme=light&preview=1#limitations');
+  await expect(page.locator('body')).toHaveAttribute('data-theme-test', 'original-page');
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+
+  await toggle();
+  await expect(root).toHaveAttribute('data-theme-preview', 'dark');
+  await expect(icon).toHaveAttribute('href', '/favicon-dark.png');
+  await page.goto('/now/');
+  await expect(root).toHaveAttribute('data-theme-preview', 'dark');
+});
+
 test('/pdf follows the current article export and is absent without one', async ({ page, context }) => {
   await context.route('**/*.pdf', route => route.fulfill({ contentType: 'text/plain', body: 'PDF stub' }));
   const dialog = page.getByRole('dialog');

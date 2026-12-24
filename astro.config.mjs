@@ -117,7 +117,7 @@ export default defineConfig({
     shikiConfig: {
       themes: {
         light: "github-light-high-contrast",
-        dark: "github-dark",
+        dark: "github-dark-high-contrast",
       },
       wrap: false,
     },

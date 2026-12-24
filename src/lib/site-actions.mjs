@@ -33,6 +33,7 @@ export const SITE_ACTIONS = [
   { command: "/rss", tool: null, description: "Open the RSS feed (new tab)", url: "/rss.xml", newTab: true },
   { command: "/pattern", tool: "search", description: "Use pattern search" },
   { command: "/semantic", tool: "search", description: "Use semantic search" },
+  { command: "/theme", tool: null, description: "Switch between light and dark mode" },
   { command: "/sudo", tool: "sudo", description: "Request elevated privileges" },
   { command: EMBED_COMMAND, tool: "get_embed", description: "Copy embed code for this page" },
 ];

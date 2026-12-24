@@ -66,18 +66,24 @@ function bootCal(): void {
     };
   })(window, 'https://app.cal.com/embed/embed.js', 'init');
   /* eslint-enable */
-  const w = window as any;
-  w.Cal('init', { origin: 'https://cal.com' });
-  w.Cal('ui', {
-    theme: 'light',
-    cssVarsPerTheme: { light: { 'cal-brand': '#2a7a57' } },
-    hideEventTypeDetails: false,
-  });
+  (window as any).Cal('init', { origin: 'https://cal.com' });
 }
 
 export function openCalBooking(): void {
   bootCal();
-  (window as any).Cal('modal', { calLink: CAL_USERNAME });
+  const w = window as any;
+  const root = document.documentElement;
+  const colors = getComputedStyle(root);
+  const theme = root.dataset.themePreview === 'dark' ? 'dark' : 'light';
+  const brand = colors.getPropertyValue('--accent').trim();
+  w.Cal('ui', {
+    theme,
+    cssVarsPerTheme: theme === 'dark'
+      ? { dark: { 'cal-brand': brand, 'cal-brand-text': colors.getPropertyValue('--ink-on-accent').trim() } }
+      : { light: { 'cal-brand': brand } },
+    hideEventTypeDetails: false,
+  });
+  w.Cal('modal', { calLink: CAL_USERNAME });
 }
 
 async function openPost(choice: 'latest' | 'random') {
@@ -111,6 +117,7 @@ export function createPaletteCommands(switchMode: (mode: SearchMode) => void): P
     '/md': () => window.open(md ? markdownViewPath(new URL(md.href).pathname) : '/llms.txt', '_blank', 'noopener'),
     '/pattern': () => switchMode('grep'),
     '/semantic': () => switchMode('smart'),
+    '/theme': () => { document.dispatchEvent(new Event('site-toggle-theme')); },
     '/sudo': () => toast(SUDO_MESSAGE),
   };
   if (pdf) handlers['/pdf'] = () => pdf.click();
