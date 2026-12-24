@@ -143,21 +143,19 @@ details[open] > summary.menu-choice {
 }
 
 .icon-link {
-  --icon-surface: var(--bg);
   color: var(--muted);
   display: inline-flex;
   align-items: center;
   transition: color 130ms;
 }
 
-/* One ink at rest. Keep lettering and facial details distinct on both
-   surfaces and let each logo supply its own colors on hover or focus. */
+/* One ink at rest. Reveal each logo's own colors on hover or focus. */
 .icon-link:not(:hover, :focus-visible) .brand-icon path {
   fill: currentColor;
 }
 
 .icon-link:not(:hover, :focus-visible) .brand-icon [data-cutout] {
-  fill: var(--icon-surface);
+  fill: var(--bg);
 }
 
 .icon-link:focus-visible {

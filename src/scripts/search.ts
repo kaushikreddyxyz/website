@@ -42,9 +42,9 @@ function addChip(chip: Chip): void {
 
 // Empty-state shortcuts fill the input with a filter or command prefix.
 const MACROS = [
-  { sigil: '@', d: 'Search a section or profile' },
-  { sigil: '#', d: 'Filter by tag' },
-  { sigil: '/', d: 'Browse commands' },
+  { sigil: '@', d: 'Sections and profiles' },
+  { sigil: '#', d: 'Tags' },
+  { sigil: '/', d: 'Commands' },
 ];
 
 type Row =
@@ -324,7 +324,7 @@ function rowHTML(
     <li class="kbar-item" role="option" id="kbar-opt-${i}">
       <div class="kbar-main">
         <span class="kbar-title">${title}</span>
-        <span class="kbar-snippet">${snippet}</span>
+        ${snippet ? `<span class="kbar-snippet">${snippet}</span>` : ''}
       </div>
       ${right}
     </li>`;
@@ -431,7 +431,7 @@ function render(): void {
       rowHTML(
         rows.length - 1,
         `<span class="kbar-cmd">${esc(chipLabel(chip))}</span>`,
-        esc(description),
+        esc(description ?? ''),
         indicator
       )
     );

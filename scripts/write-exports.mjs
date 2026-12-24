@@ -52,7 +52,7 @@ export async function writeExports(dist, posts) {
 
 ## Read over HTTP
 
-- [AI Agent Guide](${site}/agents/) and [complete catalog](${site}/catalog.json)
+- [Guide for Agents](${site}/agents/) and [complete catalog](${site}/catalog.json)
 - ${links.map(([label, path]) => `[${label}](${site}${path})`).join(', ')}
 - [Full corpus](${site}/llms-full.txt), [RSS](${site}/rss.xml), [sitemap](${site}/sitemap.xml), [actions](${site}/actions.json)
 

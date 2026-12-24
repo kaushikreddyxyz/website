@@ -214,12 +214,16 @@ test('narrow phones keep the search icon and its tap target while hiding the lab
   expect(target.width).toBeGreaterThanOrEqual(44);
   expect(target.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('.site-footer')).not.toContainText('©');
-  const links = page.locator('.topbar a, .nav-search, .site-footer a');
-  for (const link of await links.all()) {
-    await expect(link).toHaveCSS('color', 'rgb(255, 255, 255)');
-    const { x, width } = await link.boundingBox();
-    expect(x).toBeGreaterThanOrEqual(0);
-    expect(x + width).toBeLessThanOrEqual(320);
+  for (const [selector, color] of [
+    ['.topbar a, .nav-search', 'rgb(255, 255, 255)'],
+    ['.site-footer a', 'rgb(101, 101, 101)'],
+  ]) {
+    for (const link of await page.locator(selector).all()) {
+      await expect(link).toHaveCSS('color', color);
+      const { x, width } = await link.boundingBox();
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + width).toBeLessThanOrEqual(320);
+    }
   }
   await search.click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -279,8 +283,12 @@ test('header and footer stay balanced across label and footer breakpoints', asyn
       items.map(el => getComputedStyle(el).fontSize));
     expect(new Set(sizes)).toEqual(new Set([desktopSize]));
     const fontSize = parseFloat(sizes[0]);
-    // The guide stays on one line even just before the icons move below it.
-    expect(guideLabel.height).toBeLessThan(1.4 * fontSize);
+    // Only the very narrowest viewport needs a second line for the guide.
+    const lines = width === 130 ? 2 : 1;
+    expect(guideLabel.height).toBeGreaterThanOrEqual(lines * fontSize);
+    expect(guideLabel.height).toBeLessThan(lines * 1.4 * fontSize);
+    expect(guideLabel.x).toBeGreaterThanOrEqual(0);
+    expect(guideLabel.right).toBeLessThanOrEqual(width);
     if (width >= 480) expect(guide.height).toBe(44);
     expect((collapsed ? toggle : nav).x - name.right).toBeGreaterThanOrEqual(2 * fontSize - 0.1);
     if (!collapsed) expect(Math.abs(icon.right - icon.x - 1.2 * fontSize)).toBeLessThan(0.1);
@@ -300,6 +308,14 @@ test('header and footer stay balanced across label and footer breakpoints', asyn
     }
     expect(icons.right).toBeLessThanOrEqual(width);
   }
+
+  // At the first horizontal layout a classic scrollbar can still take 20px.
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.addStyleTag({ content: '.site-footer { width: 460px }' });
+  const guide = await page.locator('.site-footer p a').boundingBox();
+  const firstIcon = await page.locator('.site-footer .icon-link').first().boundingBox();
+  expect(firstIcon.y).toBeCloseTo(guide.y, 1);
+  expect(firstIcon.x).toBeGreaterThanOrEqual(guide.x + guide.width);
 });
 
 test('the hamburger keeps the current section, dismisses, and hands focus back after search', async ({ page, browserName }) => {
@@ -376,9 +392,10 @@ test('footer marks scale with the lens and keep the header’s outer padding', a
       expect(target.right).toBeLessThanOrEqual(bar.right);
     }
     const center = box => box.top + box.height / 2;
-    expect(center(guide) - footer.top).toBeCloseTo(bar.height / 2, 1);
+    const divider = 3;
+    expect(center(guide) - footer.top - divider).toBeCloseTo(bar.height / 2, 1);
     expect(footer.bottom - center(marks.at(-1).svg)).toBeCloseTo(bar.height / 2, 1);
-    expect(footer.height).toBeCloseTo(width >= 480 ? bar.height : bar.height + guide.height, 1);
+    expect(footer.height - divider).toBeCloseTo(width >= 480 ? bar.height : bar.height + guide.height, 1);
     if (width >= 480) expect(marks.at(-1).svg.right).toBeCloseTo(search.right, 1);
   }
 });
@@ -482,7 +499,8 @@ async function expectPlainMenu(control, label = control) {
   await expect(control).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 }
 
-async function expectMenuAction(control, color = 'rgb(101, 101, 101)') {
+async function expectMenuAction(control) {
+  const color = 'rgb(101, 101, 101)';
   await expect(control).toHaveClass(/\bmenu-action\b/);
   const words = control.locator(':scope > :is(.menu-label, .ui-text)');
   const label = await words.count() ? words : control;
@@ -631,15 +649,14 @@ test('the footer guide, Home and Full search keep their action underlines', asyn
   await page.goto('/');
   await page.addStyleTag({ content: 'astro-dev-toolbar { display: none !important; }' });
   const guide = page.locator('.site-footer a[href="/agents/"]');
-  const white = 'rgb(255, 255, 255)';
-  await expectMenuAction(guide, white);
+  await expectMenuAction(guide);
   await page.keyboard.press('Tab');
   await guide.focus();
-  await expect(guide).toHaveCSS('outline-color', white);
+  await expect(guide).toHaveCSS('outline-color', 'rgb(42, 122, 87)');
   await expect(guide).toHaveCSS('outline-style', 'solid');
   await guide.click();
   await expect(guide).toHaveAttribute('aria-current', 'page');
-  await expectMenuAction(guide, white);
+  await expectMenuAction(guide);
   await expectMenuAction(page.locator('.post-collection'));
   const now = page.locator('.post-content a[href="/now/"]').first();
   await expect(now).toHaveCSS('border-bottom-style', 'solid');

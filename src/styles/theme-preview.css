@@ -11,10 +11,6 @@
     --palette-backdrop: rgb(0 0 0 / 55%);
   }
 
-  [data-theme-preview="dark"] .site-footer {
-    --link-highlight: color-mix(in srgb, var(--ink-on-accent) 15%, transparent);
-  }
-
   /* Override the light colors Shiki inlines on the block and each token. */
   [data-theme-preview="dark"] .astro-code,
   [data-theme-preview="dark"] .astro-code span[style*="--shiki-dark"] {

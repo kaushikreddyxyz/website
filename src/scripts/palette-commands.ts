@@ -169,7 +169,7 @@ export function createPaletteCommands(switchMode: (mode: SearchMode) => void): P
       name, group, run, newTab, keep: ['/pattern', '/semantic'].includes(name),
       get description() {
         if (name === '/theme') return themeLabel();
-        return name === '/md' && !md ? 'Open the Markdown index' : description;
+        return name === '/md' && !md ? 'Markdown index' : description;
       },
       get aliases() {
         return name === '/theme' ? [...(aliases ?? []), '/' + nextTheme()] : aliases;
@@ -177,7 +177,7 @@ export function createPaletteCommands(switchMode: (mode: SearchMode) => void): P
     });
   }
   if (import.meta.env.DEV) {
-    commands.push({ group: 'Extras', name: '/fonts', description: 'Open the font lab', run: toggleFontLab });
+    commands.push({ group: 'Explore', name: '/fonts', description: 'Font lab', run: toggleFontLab });
   }
   return commands;
 }

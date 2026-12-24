@@ -28,7 +28,7 @@ export const MCP_TOOLS = [
   }, ['query']),
   tool('get_post', 'Read a complete published post or page as Markdown. Pass the collection and slug from a search hit.', { collection, slug }, ['collection', 'slug']),
   tool('get_citation', 'Retrieve canonical BibTeX for a published post or page.', { collection, slug }, ['collection', 'slug']),
-  tool('get_site_info', 'Get the public contact address, homepage and AI Agent Guide.'),
+  tool('get_site_info', 'Get the public contact address, homepage and Guide for Agents.'),
   tool('get_random_post', 'Read one randomly selected blog post, note or research article in Markdown. Excludes standalone pages.'),
   tool('get_embed', 'Get the canonical URL and a copyable iframe snippet for embedding a page. For article text use get_post.', {
     url: { type: 'string', description: 'A URL on this site or a path starting with /, such as /notes/.' },

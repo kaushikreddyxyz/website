@@ -188,19 +188,19 @@ export function wireSearchInput(
   field.addEventListener('compositionend', update);
 }
 
-export function filterSuggestions(pending: string): { chip: Chip; description: string }[] {
+export function filterSuggestions(pending: string): { chip: Chip; description?: string }[] {
   const part = pending.slice(1).toLowerCase();
   if (pending.startsWith('@')) {
     return [
       ...INTERNAL_SCOPES.map((value) => ({
         chip: { kind: 'scope' as const, value },
-        description: `Search ${value} only`,
+        description: `Search ${value}`,
       })),
       ...Object.entries(EXTERNAL).map(([value, destination]) => ({
         chip: { kind: 'external' as const, value },
         description: destination.search
-          ? `Search my ${destination.name}`
-          : `Open my ${destination.name}`,
+          ? `Search ${destination.name}`
+          : `Open ${destination.name}`,
       })),
     ].filter(({ chip }) => {
       if (chip.value.startsWith(part)) return true;
@@ -212,7 +212,6 @@ export function filterSuggestions(pending: string): { chip: Chip; description: s
   }
   return knownTags().filter((value) => value.startsWith(part)).map((value) => ({
     chip: { kind: 'tag', value },
-    description: 'Filter by tag',
   }));
 }
 

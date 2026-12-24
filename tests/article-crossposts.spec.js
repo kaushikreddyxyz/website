@@ -21,38 +21,43 @@ test('profile icons render once in the shared footer without JavaScript or icon 
   }
 });
 
-test('only the active footer logo gets a contrasting surface in each theme', async ({ page }) => {
-  const surface = link => link.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
+test('a single divider separates the footer and its logos share the page background', async ({ page }) => {
+  const backing = link => link.evaluate(el => getComputedStyle(el, '::before').content);
   for (const theme of ['light', 'dark']) {
     await page.goto('/blog/localizing-factual-recall/?theme=' + theme);
     const light = theme === 'light';
     const paper = light ? 'rgb(255, 255, 255)' : 'rgb(24, 24, 24)';
     const ink = light ? 'rgb(53, 53, 53)' : 'rgb(233, 233, 233)';
+    const muted = light ? 'rgb(101, 101, 101)' : 'rgb(171, 171, 171)';
+    const accent = light ? 'rgb(42, 122, 87)' : 'rgb(252, 102, 3)';
     const footer = page.locator('.site-footer');
+    await expect(footer).toHaveCSS('background-color', paper);
+    await expect(footer).toHaveCSS('border-top-width', '3px');
+    await expect(footer).toHaveCSS('border-top-color', accent);
+    await expect(footer.locator('.menu-action')).toHaveCSS('color', muted);
     const face = footer.locator('[data-icon="huggingface"]');
     await expect(face.locator('[data-halo]')).toHaveCount(0);
-    await expect(face.locator('[data-cutout]').first()).toHaveCSS('fill',
-      light ? 'rgb(42, 122, 87)' : 'rgb(252, 102, 3)');
+    await expect(face.locator('[data-cutout]').first()).toHaveCSS('fill', paper);
     for (const key of ['github', 'x', 'lesswrong', 'scholar', 'linkedin']) {
       const link = footer.locator('[data-icon="' + key + '"]');
       const mark = link.locator('svg path').first();
-      await expect(mark).toHaveCSS('fill', paper);
+      await expect(mark).toHaveCSS('fill', muted);
       await link.hover();
-      expect(await surface(link)).toBe(paper);
+      expect(await backing(link)).toBe('none');
       const active = { linkedin: 'rgb(10, 102, 194)', scholar: 'rgb(119, 169, 249)' };
       await expect(mark).toHaveCSS('fill', active[key] ?? ink);
       await page.mouse.move(0, 0);
-      expect(await surface(link)).toBe('rgba(0, 0, 0, 0)');
+      await expect(mark).toHaveCSS('fill', muted);
     }
     const crosspost = page.locator('.post-crossposts [data-icon="lesswrong"]');
     await crosspost.hover();
-    expect(await surface(crosspost)).toBe('rgba(0, 0, 0, 0)');
+    expect(await backing(crosspost)).toBe('none');
     await page.keyboard.press('Tab');
     const logo = footer.locator('[data-icon="linkedin"]');
     await logo.focus();
-    await expect(logo).toHaveCSS('outline-color', paper);
+    await expect(logo).toHaveCSS('outline-color', accent);
     await expect(logo.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(255, 255, 255)');
-    expect(await surface(logo)).toBe(paper);
+    expect(await backing(logo)).toBe('none');
   }
 });
 
@@ -78,7 +83,7 @@ test('crosspost and footer logos use the same proportions at different text size
   }
 });
 
-test('arXiv uses the interlocking SVG on white and green without a font glyph', async ({ page }) => {
+test('arXiv uses the outlined interlocking SVG for crossposts and footer links', async ({ page }) => {
   await page.goto('/research/sae-feature-geometry/');
   const mark = page.locator('.post-crossposts [data-icon="arxiv"]');
   await expect(mark.locator('svg path')).toHaveCount(3);
@@ -86,11 +91,14 @@ test('arXiv uses the interlocking SVG on white and green without a font glyph', 
   await expect(mark.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(255, 255, 255)');
   await mark.hover();
   await expect(mark.locator('path').first()).toHaveCSS('fill', 'rgb(179, 27, 27)');
+  for (const path of await mark.locator('svg path').all()) {
+    await expect(path).not.toHaveCSS('stroke', 'none');
+  }
   await expect(mark.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(171, 171, 171)');
   await page.mouse.move(0, 0);
   await mark.evaluate(el => document.querySelector('.site-footer .icon-row').append(el.cloneNode(true)));
   const footer = page.locator('.site-footer [data-icon="arxiv"]');
-  await expect(footer.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(42, 122, 87)');
+  await expect(footer.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(255, 255, 255)');
   await footer.focus();
   await expect(footer.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(171, 171, 171)');
   await expect(footer.locator('path').first()).toHaveCSS('fill', 'rgb(179, 27, 27)');

@@ -32,7 +32,8 @@ test('palette groups commands, flags new tabs and keeps aliases out of labels', 
   const palette = page.getByRole('dialog');
   const input = palette.getByRole('combobox');
   await input.fill('/');
-  await expect(palette.locator('.kbar-label')).toHaveText(['Tools', 'Contact', 'This page', 'Explore', 'Extras']);
+  await expect(palette.locator('.kbar-label')).toHaveText(['Tools', 'Contact', 'This page', 'Explore']);
+  await expect(palette.locator('.kbar-label:text-is("Explore") ~ [role=option] .kbar-cmd')).toContainText(['/sudo']);
   const commands = palette.getByRole('option');
   await expect(commands.first().locator('.kbar-cmd')).toHaveText('/theme');
   // Astro dev omits generated PDFs. The built site offers them for this article.
@@ -53,6 +54,37 @@ test('palette groups commands, flags new tabs and keeps aliases out of labels', 
   }
 });
 
+test('palette shortcuts share a description column and tags keep only the count', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const palette = page.getByRole('dialog');
+  const input = palette.getByRole('combobox');
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [960, 320]) {
+    await page.setViewportSize({ width, height: 750 });
+    let column;
+    for (const prefix of ['', '/', '@']) {
+      await input.fill(prefix);
+      const rows = palette.getByRole('option').filter({ has: page.locator('.kbar-cmd') });
+      await expect(rows.first()).toBeVisible();
+      const pairs = await rows.evaluateAll(options => options.map(option => {
+        const label = option.querySelector('.kbar-title').getBoundingClientRect();
+        const desc = option.querySelector('.kbar-snippet').getBoundingClientRect();
+        return [desc.left, desc.top < label.bottom && desc.left >= label.right - 0.5];
+      }));
+      column ??= pairs[0][0];
+      for (const [x, inline] of pairs) {
+        expect(inline).toBe(true);
+        expect(x).toBeCloseTo(column, 0);
+      }
+    }
+    await input.fill('#');
+    const tag = palette.getByRole('option').filter({ hasText: '#math' });
+    await expect(tag.locator('.item-count')).toBeVisible();
+    await expect(tag.locator('.kbar-snippet')).toHaveCount(0);
+  }
+});
+
 test('palette opens RSS and the appropriate Markdown link in a new tab', async ({ page }) => {
   // RSS and the index are generated at build time. Use plain text so neither
   // browser starts a download when checking the new tab's destination.
@@ -60,8 +92,8 @@ test('palette opens RSS and the appropriate Markdown link in a new tab', async (
     route.fulfill({ contentType: 'text/plain', body: 'test' }));
   for (const [path, command, label, destination] of [
     ['/', '/rss', 'RSS feed', '/rss.xml'],
-    ['/', '/md', 'page as Markdown', '/markdown/pages/home.txt'],
-    ['/blog/localizing-factual-recall/', '/md', 'page as Markdown', '/markdown/blog/localizing-factual-recall.txt'],
+    ['/', '/md', 'Open Markdown', '/markdown/pages/home.txt'],
+    ['/blog/localizing-factual-recall/', '/md', 'Open Markdown', '/markdown/blog/localizing-factual-recall.txt'],
     ['/blog/', '/md', 'Markdown index', '/llms.txt'],
   ]) {
     await page.goto(path);

@@ -339,7 +339,7 @@ test('both guides use working live examples and new tags propagate without confi
   assert(html.includes('/social/agents.png'));
   assert(html.includes('/agents/citation.bib'));
   const md = await read('raw/pages/agents.md');
-  assert(md.startsWith('---\ntitle: "AI Agent Guide"'));
+  assert(md.startsWith('---\ntitle: "Guide for Agents"'));
   checkFeedbackInvitation(md);
   assert.match(md, /choose `Human` for `sender`.*Otherwise choose `AI`/);
   assert(md.includes(site + '/feedback'));
@@ -775,7 +775,7 @@ test('permanent guide and discovery still work after replacing all writing', asy
   assert((await get('/api/search.json?q=WebMCP&mode=exact')).results.some(hit =>
     hit.url === site + '/agents/#mcp'));
   const home = await read('index.html');
-  assert.match(home, /<span data-nosnippet[^>]*>\s*<a [^>]*href="\/agents\/"[^>]*>\s*<span[^>]*>AI Agent Guide<\/span>\s*<\/a>\s*<\/span>/);
+  assert.match(home, /<span data-nosnippet[^>]*>\s*<a [^>]*href="\/agents\/"[^>]*>\s*<span[^>]*>Guide for Agents<\/span>\s*<\/a>\s*<\/span>/);
   for (const match of md.matchAll(/\]\(<(https?:\/\/[^>]+)>\)/g)) {
     const link = new URL(match[1]);
     if (link.origin !== site) continue;

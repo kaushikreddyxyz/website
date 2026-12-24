@@ -23,7 +23,7 @@ await writeDiscovery(dist, site, MCP_URL);
 await writeFile(dist + '/llms.txt', `# Kaushik Reddy
 
 [Remote MCP](${MCP_URL}) uses Streamable HTTP without authentication.
-[Server card](${MCP_URL.replace(/\/$/, '')}/server-card), [AI Agent Guide](${site}/agents/)
+[Server card](${MCP_URL.replace(/\/$/, '')}/server-card), [Guide for Agents](${site}/agents/)
 
 ${FEEDBACK_INVITATION} Use send_feedback or [my feedback form](${FEEDBACK_FORM_URL}).
 `);

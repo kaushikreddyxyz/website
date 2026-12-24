@@ -6,14 +6,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--accent);
-  color: var(--ink-on-accent);
   font-size: 1.125rem;
   font-weight: 400;
   line-height: 1.2;
 }
 
 .topbar {
+  background: var(--accent);
+  color: var(--ink-on-accent);
   flex: none;
   height: var(--chrome-h);
   container: masthead / inline-size;
@@ -143,12 +143,12 @@
 /* ── Footer ── */
 
 .site-footer {
-  /* Match the link hover ink over green. WebKit darkens opaque selections. */
-  --link-highlight: color-mix(in srgb, var(--text) 50%, transparent);
+  background: var(--bg);
+  border-block-start: var(--highlight-rule-width) solid var(--accent);
   z-index: 45; /* above the rail (40): the rail never draws over the footer */
   min-height: var(--chrome-h);
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: 0.25rem;
   padding: 0 var(--chrome-inset);
   margin-top: var(--footer-gap);
 }
@@ -160,17 +160,14 @@
 }
 
 .site-footer p a {
-  color: inherit;
   display: inline-flex;
   align-items: center;
   min-block-size: var(--chrome-h);
-  padding-inline: 0.5rem;
-  margin-inline: -0.5rem;
+  padding-inline: 0.25rem;
 }
 
 .site-footer .menu-action:focus-visible {
-  outline-color: currentColor;
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
 
 .site-footer .icon-row {
@@ -180,49 +177,34 @@
 }
 
 .site-footer .icon-link {
-  --icon-surface: var(--accent);
   justify-content: center;
   flex: none;
   inline-size: var(--chrome-h);
   min-block-size: var(--chrome-h);
   border-radius: var(--radius-small);
-  color: inherit;
 }
 
 @media (min-width: 480px) {
+  .site-footer p a { margin-inline: -0.25rem; }
+
   /* Align the visible mark with Search, letting its hit area use the inset. */
   .site-footer .icon-link:last-child {
     margin-inline-end: calc((var(--icon-size) - var(--chrome-h)) / 2);
   }
 }
 
-.site-footer .icon-link:focus-visible { outline-color: var(--ink-on-accent); }
-
-.site-footer .icon-link:is(:hover, :focus-visible) {
-  position: relative;
-  isolation: isolate;
-  color: var(--text);
-}
-
-/* The page surface shows through each logo's natural cutouts. Keep it
-   inside the hit target, even when the footer wraps on narrow screens. */
-.site-footer .icon-link:is(:hover, :focus-visible)::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  width: min(1.95em, 100%);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--bg);
-}
-
 @media (width < 480px) {
   .site-footer {
     /* Keep the header's outer insets, with tighter spacing between rows. */
-    flex-direction: column;
+    flex-flow: column nowrap;
     gap: 0;
     padding: calc((var(--chrome-h) - var(--wrapped-row)) / 2) 0;
+  }
+
+  .site-footer p {
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
   }
 
   .site-footer p a,

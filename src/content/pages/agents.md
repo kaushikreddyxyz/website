@@ -1,5 +1,5 @@
 ---
-title: "AI Agent Guide"
+title: "Guide for Agents"
 description: "How to browse, search and cite my website with a browser, HTTP or MCP."
 pubDate: 2026-12-14
 ---

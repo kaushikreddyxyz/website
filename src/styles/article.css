@@ -104,7 +104,6 @@
 }
 
 .paper-authors sup {
-  color: var(--accent);
   font-size: 0.72em;
   line-height: 0;
 }
@@ -119,11 +118,6 @@
 .paper-affiliations li {
   margin-inline-start: 1.8rem;
   break-inside: avoid;
-}
-
-.paper-affiliations li::marker,
-.paper-contributions > span > span {
-  color: var(--accent);
 }
 
 .paper-contributions > span {

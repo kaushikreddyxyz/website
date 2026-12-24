@@ -10,8 +10,8 @@ test('guide uses article exports, portable examples and ordinary code copy butto
     });
   });
   await page.goto('/');
-  await page.locator('footer [data-nosnippet]').getByRole('link', { name: 'AI Agent Guide' }).click();
-  await expect(page.getByRole('heading', { name: 'AI Agent Guide', level: 1 })).toBeVisible();
+  await page.locator('footer [data-nosnippet]').getByRole('link', { name: 'Guide for Agents' }).click();
+  await expect(page.getByRole('heading', { name: 'Guide for Agents', level: 1 })).toBeVisible();
   await expect(page.locator('.post-meta time')).toHaveCount(1);
   await expect(page.locator('.post-actions a[type="text/plain"]')).toHaveAttribute('href', '/markdown/pages/agents.txt');
   await expect(page.locator('.article-outline')).toHaveCount(1);

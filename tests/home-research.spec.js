@@ -224,6 +224,8 @@ test('the stress test shows two independent groups, shared affiliations and indi
   const credits = page.locator('.paper-byline');
   await expect(credits).toBeVisible();
   await expect(credits.locator('.paper-authors > span')).toHaveCount(8);
+  const authorInk = await credits.locator('.paper-authors').evaluate(el => getComputedStyle(el).color);
+  await expect(credits.locator('.paper-authors sup').first()).toHaveCSS('color', authorInk);
   await expect(credits.locator('.paper-affiliations li')).toHaveCount(5);
   await expect(credits.locator('.paper-contributions > span')).toHaveText([
     '* Alex Chen, Maya Patel, and Sam Rivera contributed equally.',
