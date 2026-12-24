@@ -137,13 +137,21 @@
     top: 1.5rem;
   }
   .article-outline summary {
-    border-inline-start: var(--highlight-rule-width) solid transparent;
+    position: relative;
+    padding-inline-start: var(--highlight-rule-width);
     min-height: 2.1rem;
     border-block-start: 0;
   }
   .article-outline summary:is(:hover, :focus-visible) {
     background: var(--ruled-highlight);
-    border-inline-start-color: var(--accent);
+  }
+  /* Without the progress bar, the divider would bevel the bottom of the stripe. */
+  .article-outline summary:is(:hover, :focus-visible)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-inline-start: var(--highlight-rule-width) solid var(--accent);
+    pointer-events: none;
   }
   .outline-scroll {
     position: static;

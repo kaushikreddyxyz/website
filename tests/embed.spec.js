@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
+import sharp from 'sharp';
 
 const post = '/blog/stress-test/';
 const postTitle = 'Formatting & Layout Stress Test';
@@ -7,6 +8,22 @@ const discovery = 'head link[rel="alternate"][type="application/json+oembed"]';
 
 test.describe('embeds without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
+
+  test('the full stripe stays square and clickable at both corners', async ({ page }) => {
+    for (const [path, width, height] of [['/embed' + post, 540, 200], ['/embed/wordpress' + post, 360, 360]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(path);
+      const card = page.getByRole('link', { name: postTitle });
+      // Computed border widths alone cannot detect a diagonal corner join.
+      const pixels = await sharp(await card.screenshot({ scale: 'css' })).removeAlpha().raw().toBuffer();
+      for (const y of [0, height - 1]) {
+        for (let x = 0; x < 3; x++) {
+          expect(pixels.readUIntBE(3 * (y * width + x), 3)).toBe(0x2a7a57);
+        }
+        await card.click({ position: { x: 1, y }, trial: true });
+      }
+    }
+  });
 
   test('published pages advertise absolute previews and a working discovery URL', async ({ page, request, baseURL }) => {
     for (const path of [post, '/notes/on-reading-slowly/', '/research/sae-feature-geometry/', '/', '/now/', '/agents/', '/blog/', '/tags/', '/tags/math/', '/search/']) {

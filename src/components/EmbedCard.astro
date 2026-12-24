@@ -23,7 +23,15 @@ const { page, wordpress } = Astro.props;
         font: 375 1rem/1.45 "PP Fragment Sans", system-ui, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
+      /* Keep the stripe on the link and the frame inside it so their corners don't bevel. */
       a {
+        display: block;
+        border-inline-start: 3px solid #2a7a57;
+        color: inherit;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+      }
+      .card {
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -31,10 +39,7 @@ const { page, wordpress } = Astro.props;
         min-block-size: min(100vh, 12.5rem);
         padding: clamp(0.75rem, 3vw, 1rem) clamp(0.75rem, 4vw, 1.35rem);
         border: 1px solid #e7e7e7;
-        border-inline-start: 3px solid #2a7a57;
-        color: inherit;
-        text-decoration: none;
-        overflow-wrap: anywhere;
+        border-inline-start: 0;
       }
       a:focus-visible { outline: 2px solid #2a7a57; outline-offset: -2px; }
       h1 {
@@ -63,7 +68,7 @@ const { page, wordpress } = Astro.props;
         transform-origin: left;
       }
       @media (min-aspect-ratio: 0.95) and (max-aspect-ratio: 1.05) and (max-width: 360px) {
-        a { min-block-size: 100vh; padding: clamp(.875rem, 6vw, 1.35rem); }
+        .card { min-block-size: 100vh; padding: clamp(.875rem, 6vw, 1.35rem); }
         .meta { margin-block-end: 1rem; }
         h1 { font-size: clamp(1.25rem, 7vw, 1.65rem); text-wrap: balance; }
       }
@@ -72,13 +77,15 @@ const { page, wordpress } = Astro.props;
   <body>
     <main>
       <a href={page.path} target="_blank" rel="noopener noreferrer" aria-labelledby="title">
-        {page.path !== "/" && <div class="meta">
-          <span>Kaushik Reddy</span>
-          {page.collection && <span>{menuPages[page.collection].title}</span>}
-          {page.date && <time datetime={page.date.toISOString()}>{formatDate(page.date)}</time>}
-        </div>}
-        <h1 id="title">{page.title}</h1>
-        {page.description && <p>{page.description}</p>}
+        <div class="card">
+          {page.path !== "/" && <div class="meta">
+            <span>Kaushik Reddy</span>
+            {page.collection && <span>{menuPages[page.collection].title}</span>}
+            {page.date && <time datetime={page.date.toISOString()}>{formatDate(page.date)}</time>}
+          </div>}
+          <h1 id="title">{page.title}</h1>
+          {page.description && <p>{page.description}</p>}
+        </div>
       </a>
     </main>
     {wordpress ? <WordPressEmbedBridge /> : <script is:inline>
