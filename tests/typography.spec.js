@@ -368,14 +368,16 @@ test('footer marks scale with the lens and keep the header’s outer padding', a
   let ratios;
   for (const width of [1024, 480, 479, 390, 320, 308, 307, 275, 250, 220]) {
     await page.setViewportSize({ width, height: 800 });
-    const { bar, lens, search, footer, guide, marks } = await page.evaluate(() => {
+    const { bar, lens, search, footer, divider, guide, marks } = await page.evaluate(() => {
       const rect = el => el.getBoundingClientRect().toJSON();
+      const footer = document.querySelector('.site-footer');
       return {
         bar: rect(document.querySelector('.topbar')),
         lens: rect(document.querySelector('.nav-toggle').offsetWidth
           ? document.querySelector('.nav-toggle svg') : document.querySelector('.nav-search svg')),
         search: rect(document.querySelector('.nav-search')),
-        footer: rect(document.querySelector('.site-footer')),
+        footer: rect(footer),
+        divider: footer.clientTop,
         guide: rect(document.querySelector('.site-footer p a')),
         marks: [...document.querySelectorAll('.site-footer .icon-link')].map(link => ({
           target: rect(link), svg: rect(link.querySelector('svg')),
@@ -392,7 +394,6 @@ test('footer marks scale with the lens and keep the header’s outer padding', a
       expect(target.right).toBeLessThanOrEqual(bar.right);
     }
     const center = box => box.top + box.height / 2;
-    const divider = 3;
     expect(center(guide) - footer.top - divider).toBeCloseTo(bar.height / 2, 1);
     expect(footer.bottom - center(marks.at(-1).svg)).toBeCloseTo(bar.height / 2, 1);
     expect(footer.height - divider).toBeCloseTo(width >= 480 ? bar.height : bar.height + guide.height, 1);

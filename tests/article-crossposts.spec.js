@@ -32,7 +32,7 @@ test('a single divider separates the footer and its logos share the page backgro
     const accent = light ? 'rgb(42, 122, 87)' : 'rgb(252, 102, 3)';
     const footer = page.locator('.site-footer');
     await expect(footer).toHaveCSS('background-color', paper);
-    await expect(footer).toHaveCSS('border-top-width', '3px');
+    await expect(footer).toHaveCSS('border-top-width', '1px');
     await expect(footer).toHaveCSS('border-top-color', accent);
     await expect(footer.locator('.menu-action')).toHaveCSS('color', muted);
     const face = footer.locator('[data-icon="huggingface"]');

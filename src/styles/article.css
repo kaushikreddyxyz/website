@@ -380,7 +380,7 @@
   padding: 1rem 1.1rem;
   border-radius: var(--radius-medium);
   background-color: var(--code-bg) !important; /* Shiki inlines its own */
-  border: 1px solid var(--accent);
+  border: var(--border-width) solid var(--accent);
   font-size: 0.95rem;
   line-height: 1.55;
   margin: 0;

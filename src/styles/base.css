@@ -30,6 +30,7 @@
   --palette-backdrop: rgb(24 33 28 / 20%);
   --link-highlight: color-mix(in srgb, var(--accent) 14%, transparent);
   --border: #e7e7e7;
+  --border-width: 1px;
   --highlight-strength: 16%;
   --highlight-rule-width: 3px;
   --ruled-highlight: color-mix(in srgb, var(--accent) var(--highlight-strength), var(--bg));

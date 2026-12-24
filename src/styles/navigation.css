@@ -144,7 +144,7 @@
 
 .site-footer {
   background: var(--bg);
-  border-block-start: var(--highlight-rule-width) solid var(--accent);
+  border-block-start: var(--border-width) solid var(--accent);
   z-index: 45; /* above the rail (40): the rail never draws over the footer */
   min-height: var(--chrome-h);
   flex-wrap: wrap;
