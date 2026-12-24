@@ -279,14 +279,14 @@ test('header and footer stay balanced across label and footer breakpoints', asyn
     const collapsed = width < 284;
     expect(toggle.height).toBe(collapsed ? 44 : 0);
     expect(nav.height === 0).toBe(collapsed);
-    const sizes = await page.locator('.topbar, .topbar a, .nav-search, .site-footer, .site-footer p a').evaluateAll(items =>
+    const sizes = await page.locator('.topbar, .topbar a, .nav-search, .site-footer').evaluateAll(items =>
       items.map(el => getComputedStyle(el).fontSize));
     expect(new Set(sizes)).toEqual(new Set([desktopSize]));
     const fontSize = parseFloat(sizes[0]);
-    // Only the very narrowest viewport needs a second line for the guide.
-    const lines = width === 130 ? 2 : 1;
-    expect(guideLabel.height).toBeGreaterThanOrEqual(lines * fontSize);
-    expect(guideLabel.height).toBeLessThan(lines * 1.4 * fontSize);
+    const guideSize = await page.locator('.site-footer p a').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    expect(guideSize).toBeCloseTo(fontSize / 1.125);
+    expect(guideLabel.height).toBeGreaterThanOrEqual(guideSize);
+    expect(guideLabel.height).toBeLessThan(1.4 * guideSize);
     expect(guideLabel.x).toBeGreaterThanOrEqual(0);
     expect(guideLabel.right).toBeLessThanOrEqual(width);
     if (width >= 480) expect(guide.height).toBe(44);
@@ -600,7 +600,7 @@ test('homepage links highlight just their underlined labels and retain full tap 
 
 test('the guide keeps native keyboard disclosures with a single rotating chevron', async ({ page }) => {
   await page.goto('/agents/');
-  const summaries = page.locator('.agent-guide .post-content details > summary');
+  const summaries = page.locator('[data-article-body] details > summary');
   await expect(summaries).toHaveCount(2);
   for (const summary of await summaries.all()) {
     await expect(summary).toHaveCSS('list-style-type', 'none');

@@ -1,4 +1,5 @@
 ---
+import { pdfPath } from "../lib/format";
 import { I_EXTERNAL } from "../lib/icons";
 
 interface Props {
@@ -8,7 +9,7 @@ interface Props {
 }
 
 const { path, pdf, code } = Astro.props;
-const href = pdf ?? (import.meta.env.PROD ? `${path.replace(/\/$/, "")}/article.pdf` : undefined);
+const href = pdfPath(path, pdf);
 ---
 
 {(href || code) && (

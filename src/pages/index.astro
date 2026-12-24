@@ -1,6 +1,6 @@
 ---
 import { getEntry, render } from "astro:content";
-import { publishedWriting, writingPath } from "../lib/catalog";
+import { publishedEntries, isArticle, entryPath } from "../lib/catalog";
 import Base from "../layouts/Base.astro";
 import { formatDate } from "../lib/format";
 import { I_EXTERNAL } from "../lib/icons";
@@ -10,7 +10,7 @@ const home = await getEntry("pages", "home");
 if (!home || home.data.draft) throw new Error("Missing src/content/pages/home.md");
 const { Content } = await render(home);
 const d = home.data;
-const selected = (await publishedWriting())
+const selected = (await publishedEntries()).filter(isArticle)
   .filter(post => post.data.selected !== undefined)
   .sort((a, b) => a.data.selected! - b.data.selected!);
 ---
@@ -46,7 +46,7 @@ const selected = (await publishedWriting())
         <section class="selected-writing" aria-labelledby="selected-writing">
           <h2 id="selected-writing">Selected Writing</h2>
           {selected.map(post => (
-            <a class="link-target" href={writingPath(post)}>
+            <a class="link-target" href={entryPath(post)}>
               <div class="writing-title"><span class="text-link">{post.data.title}</span></div>
               <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
             </a>

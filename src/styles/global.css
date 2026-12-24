@@ -12,3 +12,24 @@
 @import "./palette.css";
 @import "./search.css";
 @import "./font-panel.css";
+
+/* Browser Print can also capture a live query or an article in Astro dev.
+   The static PDF compiler replaces main with its own paginated article. */
+@media print {
+  .topbar, .site-footer, .kbar-overlay, .article-outline, .post-actions,
+  .summary-chevron, .copy-button, .copy-inline, .home-theme, .sort-controls,
+  .sidenote, .inline-note { display: none; }
+  body, .container, main { display: block; min-height: 0; padding: 0; }
+  main .post-header { margin-block-end: 1.8rem; break-after: avoid; }
+  main .post-content :is(h2, h3, h4, h5, h6) { break-after: avoid; }
+  main .post-content details::details-content { content-visibility: visible; }
+  main .post-content summary { break-after: avoid; color: var(--text); font-weight: 500; }
+  main .post-content pre { max-height: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  main .has-sidenotes section[data-footnotes] { display: block; }
+  .container:has(.search-page) { min-block-size: 0; }
+  .search-page :is(.sp-query-controls, #sp-modes, .sp-facets, .sp-results-bar, .sp-pagination, button) { display: none; }
+  .search-page .sp-layout { display: block; }
+  .search-page .sp-item { break-inside: avoid; }
+  #sp-results .sp-more-excerpts { display: contents; }
+  #sp-results .sp-line { max-block-size: none; overflow: visible; mask-image: none; }
+}

@@ -1,58 +1,31 @@
 ---
-import type { MarkdownHeading } from "astro";
+import { render } from "astro:content";
 import { I_EXTERNAL } from "../lib/icons";
 import { copyIcon } from "../scripts/copy-core";
 import { isSectionHeading } from "../scripts/anchors";
-import { articleMarkdownPath, uniqueTags } from "../lib/catalog";
+import { articleMarkdownPath, uniqueTags, type ArticleEntry } from "../lib/catalog";
 import { tagPage } from "../lib/embed-pages";
 import OutlineList from "../components/OutlineList.astro";
 import ArticleLinks from "../components/ArticleLinks.astro";
-import type { articleCredits } from "../lib/publication";
+import { articleCredits, researchCode } from "../lib/publication";
 import Base from "./Base.astro";
 import SocialIcons from "../components/SocialIcons.astro";
-import { formatDate, formatDuration, formatWordCount, markdownViewPath, readingMinutes } from "../lib/format";
-
-interface AlsoOn {
-  kind: string;
-  url: string;
-}
+import { countWords, formatDate, formatDuration, formatWordCount, markdownViewPath, readingMinutes } from "../lib/format";
 
 interface Props {
-  title: string;
-  description?: string;
-  pubDate: Date;
-  updatedDate?: Date;
-  tags?: string[];
-  alsoOn?: AlsoOn[];
-  pdf?: string;
-  credits?: ReturnType<typeof articleCredits>;
-  code?: string;
-  wordCount?: number;
-  headings: MarkdownHeading[];
-  outline?: boolean;
-  backHref?: string;
-  backLabel?: string;
-  standalone?: boolean;
+  post: ArticleEntry;
+  backHref: string;
+  backLabel: string;
 }
 
-const {
-  title,
-  description,
-  pubDate,
-  updatedDate,
-  tags: rawTags = [],
-  alsoOn = [],
-  pdf,
-  credits,
-  code,
-  wordCount = 0,
-  headings,
-  outline: showOutline,
-  backHref = "/blog",
-  backLabel = "Blog",
-  standalone = false,
-} = Astro.props;
-const rawPath = articleMarkdownPath((standalone ? "/pages" : "") + Astro.url.pathname);
+const { post, backHref, backLabel } = Astro.props;
+const { data } = post;
+const { title, description, pubDate, updatedDate, tags: rawTags, alsoOn, pdf, outline: showOutline } = data;
+const { Content, headings } = await render(post);
+const credits = articleCredits(data);
+const code = post.collection === "research" ? researchCode(post.data) : undefined;
+const wordCount = countWords(post.body ?? "");
+const rawPath = articleMarkdownPath(post);
 const shortPost = wordCount < 400;
 const outline = (showOutline ?? !shortPost)
   ? headings.filter(({ depth, slug }) => isSectionHeading(`h${depth}`, slug))
@@ -72,15 +45,13 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
 ---
 
 <Base title={title} description={description || `${title} by Kaushik Reddy.`} published={pubDate} updated={updatedDate}>
-  <article class:list={["post", { "agent-guide": standalone }]}>
+  <article class="post">
     <header class="post-header">
       <div class="post-title-group">
-        {!standalone && (
-          <div class="post-kicker">
-            <a class="post-collection menu-action" href={backHref} aria-label={`Browse ${backLabel}`}>{backLabel}</a>
-            <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
-          </div>
-        )}
+        <div class="post-kicker">
+          <a class="post-collection menu-action" href={backHref} aria-label={`Browse ${backLabel}`}>{backLabel}</a>
+          <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+        </div>
         <h1 id="article:title">{title}</h1>
         {tags.length > 0 && (
           <div class="tags">
@@ -93,12 +64,6 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
         )}
       </div>
       <div class="post-meta">
-        {standalone && (
-          <>
-            <a class="post-collection menu-action" href={backHref} aria-label={`Browse ${backLabel}`}>{backLabel}</a>
-            <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
-          </>
-        )}
         {wordCount > 0 && (
           <span class="post-reading">
             <span class="meta-words">{formatWordCount(wordCount)}</span>
@@ -107,11 +72,11 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
         )}
         {updatedDate && (
           <span>
-            {standalone ? "Updated:" : "Updated"} <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time>
+            Updated <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time>
           </span>
         )}
         <div class="post-actions" role="group" aria-label="Export">
-          {!standalone && <ArticleLinks path={Astro.url.pathname} pdf={pdf} code={code} />}
+          <ArticleLinks path={Astro.url.pathname} pdf={pdf} code={code} />
           <a class="menu-action export-action" href={markdownViewPath(rawPath)} type="text/plain"
             target="_blank" rel="noopener" aria-label="Markdown (opens in a new tab)" data-astro-prefetch="false">
             <span class="menu-label">Markdown</span><Fragment set:html={I_EXTERNAL} />
@@ -136,7 +101,7 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
       </nav>
     )}
     <div class="post-content" data-article-body data-word-count={wordCount}>
-      <slot />
+      <Content />
     </div>
     {credits && (
       <section class="paper-byline" id="article:credits" aria-label="Authors and affiliations">

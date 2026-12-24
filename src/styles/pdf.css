@@ -60,8 +60,22 @@ body {
 .post-content h4 { font-size: 12pt; }
 .post-content > :first-child { margin-top: 0; }
 .post-content p { margin: 0.75em 0; }
-.post-content details > summary { padding: 0; break-after: avoid; color: var(--text); font-weight: 500; }
-.post-content .summary-chevron { display: none; }
+.pdf-summary {
+  margin: 1.15em 0 0.45em;
+  break-after: avoid;
+  color: var(--text);
+  font-weight: 500;
+}
+.post-content p:has(+ pre) { break-after: avoid; }
+.post-content .portrait { float: right; width: 36mm; margin: 0 0 1rem 1.5rem; }
+.post-content .home-bio, .post-content .home-quick-links { font-size: inherit; }
+.post-content .home-quick-links { clear: both; }
+.post-content :is(.blog-entry, .selected-writing a, .tag-cloud li) { break-inside: avoid; }
+.post-content .blog-entry:first-child { border-top: 0; }
+.post-content .blog-entry-link { padding: 0.85rem 0; border: 0; }
+.post-content .blog-entry h2 { margin: 0; font-size: 13pt; color: var(--accent); }
+.post-content .blog-entry p { margin: 0.35rem 0 0; }
+.post-content .tag-cloud { padding: 0; list-style: none; }
 .post-content hr { margin: 1.5rem 0; break-after: avoid; }
 .post-content .table-scroll { overflow: visible; }
 .post-content :is(th, td) { overflow-wrap: anywhere; }
@@ -70,6 +84,7 @@ body {
 .post-content img { max-height: 195mm; object-fit: contain; }
 .post-content figcaption { font-size: 9.5pt; break-before: avoid; }
 .post-content pre {
+  break-inside: avoid;
   font-size: 9pt;
   line-height: 1.45;
   white-space: pre-wrap;

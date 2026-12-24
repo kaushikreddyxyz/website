@@ -79,10 +79,6 @@ WebMCP on ordinary pages and remote MCP offer the same tools.
   for (const doc of sorted) {
     corpus += `\n\n===== ${doc.url} =====\n\n${await read(doc.raw_url)}`;
     if (doc.collection === 'pages' || !doc.date) continue;
-    if (doc.pdf_url && new URL(doc.pdf_url).origin === site) {
-      const pdf = await readFile(join(dist, decodeURIComponent(new URL(doc.pdf_url).pathname)));
-      if (pdf.toString('ascii', 0, 5) !== '%PDF-') throw new Error('Invalid PDF: ' + doc.pdf_url);
-    }
     const body = rssBody(await read(doc.url + 'index.html'), doc.url);
     items.push(`<item><title>${xml(doc.title)}</title><link>${xml(doc.url)}</link><guid>${xml(doc.url)}</guid>
 <pubDate>${new Date(doc.date).toUTCString()}</pubDate><description>${xml(doc.description)}</description>

@@ -12,10 +12,17 @@ test('guide uses article exports, portable examples and ordinary code copy butto
   await page.goto('/');
   await page.locator('footer [data-nosnippet]').getByRole('link', { name: 'Guide for Agents' }).click();
   await expect(page.getByRole('heading', { name: 'Guide for Agents', level: 1 })).toBeVisible();
-  await expect(page.locator('.post-meta time')).toHaveCount(1);
+  await expect(page.locator('.post-kicker time')).toHaveCount(1);
+  await expect(page.locator('.post-kicker .post-collection')).toHaveAttribute('href', '/');
+  if (await page.locator('link[type="application/pdf"]').count()) {
+    const pdf = page.locator('.post-actions .pdf-link a');
+    await expect(pdf).toHaveAttribute('href', '/agents/article.pdf');
+    const response = await page.request.get('/agents/article.pdf');
+    expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  }
   await expect(page.locator('.post-actions a[type="text/plain"]')).toHaveAttribute('href', '/markdown/pages/agents.txt');
   await expect(page.locator('.article-outline')).toHaveCount(1);
-  const content = page.locator('.agent-guide .post-content');
+  const content = page.locator('[data-article-body]');
   await expect(content).not.toContainText(/localhost|127\.0\.0\.1|Easter egg|—|·|Open in (Cursor|VS Code)/i);
   await expect(content.locator('a[href^="cursor:"], a[href^="vscode:"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Copy MCP URL', exact: true }).click();

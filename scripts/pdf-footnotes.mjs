@@ -71,7 +71,7 @@ export function paginateFootnotes() {
   const group = [];
   for (const block of blocks) {
     group.push(block);
-    if (keepWithNext.has(block) || (block.matches("h1,h2,h3,h4,h5,h6,hr") && block !== blocks.at(-1))) continue;
+    if (keepWithNext.has(block) || (block.matches("h1,h2,h3,h4,h5,h6,hr,.pdf-summary") && block !== blocks.at(-1))) continue;
     const oldCount = page.list.childElementCount;
     page.footer.before(...group);
     group.forEach(addNotes);

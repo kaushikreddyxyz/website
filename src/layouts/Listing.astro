@@ -2,12 +2,12 @@
 import PostListItem from "../components/PostListItem.astro";
 import SortControls from "../components/SortControls.astro";
 import Base from "./Base.astro";
-import type { WritingEntry } from "../lib/catalog";
+import type { ArticleEntry } from "../lib/catalog";
 import type { EmbedPage } from "../lib/embed-pages";
 
 interface Props {
   page: EmbedPage;
-  posts: WritingEntry[];
+  posts: ArticleEntry[];
   tagged?: boolean;
 }
 

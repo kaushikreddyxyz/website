@@ -252,7 +252,8 @@ test('standalone and nested pages use the build origin and the same citation on 
       assert.match(link, /target="_blank"/);
       assert.match(actions, /data-copy-bibtex/);
       assert.doesNotMatch(actions, /\bdownload\b|citation\.bib|<details/);
-      if (doc.collection !== 'pages') assert.match(actions, /type="application\/pdf"[^>]*target="_blank"/);
+      assert(actions.includes('href="' + new URL(doc.pdf_url).pathname + '"'));
+      assert.match(actions, /type="application\/pdf"[^>]*target="_blank"/);
     }
     assert.equal(tags.find(t => t.name === 'bibtex').content, await assets(doc.citation_url).then(r => r.text()));
     assert.equal(tags.find(t => t.name === 'citation_pdf_url')?.content, doc.scholarly ? doc.pdf_url : undefined);

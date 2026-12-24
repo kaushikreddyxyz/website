@@ -57,22 +57,27 @@ const research = defineCollection({
   }),
 });
 
-// Standalone pages (home, now, …): each page is a wrapper over one .md file.
+const page = z.object({
+  title: z.string(),
+  bibtex,
+  description: z.string().optional(),
+  draft: z.boolean().default(false),
+  pubDate: z.coerce.date().optional(),
+  updated: z.coerce.date().optional(),
+  name: z.string().optional(),
+  portrait: z.string().optional(),
+  social: z
+    .array(z.object({ label: z.string(), url: z.string() }))
+    .default([]),
+});
+
+// An article can have a permanent URL outside the chronological collections.
 const pages = defineCollection({
   type: "content",
-  schema: z.object({
-    title: z.string(),
-    bibtex,
-    description: z.string().optional(),
-    draft: z.boolean().default(false),
-    pubDate: z.coerce.date().optional(),
-    updated: z.coerce.date().optional(),
-    name: z.string().optional(),
-    portrait: z.string().optional(),
-    social: z
-      .array(z.object({ label: z.string(), url: z.string() }))
-      .default([]),
-  }),
+  schema: z.discriminatedUnion("article", [
+    page.extend({ article: z.literal(false).optional() }),
+    page.merge(writing).extend({ article: z.literal(true) }),
+  ]),
 });
 
 export const collections = { blog, notes, research, pages };

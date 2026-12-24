@@ -160,6 +160,7 @@
 }
 
 .site-footer p a {
+  font-size: 1rem;
   display: inline-flex;
   align-items: center;
   min-block-size: var(--chrome-h);

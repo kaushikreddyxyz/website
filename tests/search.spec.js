@@ -1123,7 +1123,7 @@ test('/theme switches the current page and favicon in place', async ({ page }) =
   await expect(root).toHaveAttribute('data-theme-preview', 'dark');
 });
 
-test('/pdf follows the current article export and is absent without one', async ({ page, context }) => {
+test('/pdf follows the current page export and honors custom article PDFs', async ({ page, context }) => {
   await context.route('**/*.pdf', route => route.fulfill({ contentType: 'text/plain', body: 'PDF stub' }));
   const dialog = page.getByRole('dialog');
   const input = dialog.getByRole('combobox');
@@ -1133,7 +1133,16 @@ test('/pdf follows the current article export and is absent without one', async 
     await input.fill('/pdf');
   }
   await searchPDF('/');
-  await expect(dialog.getByRole('option')).toHaveCount(0);
+  // The static build publishes page PDFs. Astro's development server does not.
+  if (await page.locator('link[type="application/pdf"]').count()) {
+    const opened = context.waitForEvent('page');
+    await input.press('Enter');
+    const tab = await opened;
+    await expect(tab).toHaveURL(new URL('/article.pdf', page.url()).href);
+    await tab.close();
+  } else {
+    await expect(dialog.getByRole('option')).toHaveCount(0);
+  }
   const article = '/blog/localizing-factual-recall/';
   for (const url of [article + 'article.pdf', 'https://example.org/custom.pdf']) {
     await page.route('**' + article, async route => {

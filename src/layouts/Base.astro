@@ -5,7 +5,7 @@ import "../styles/global.css";
 import "../styles/theme-preview.css";
 import "katex/dist/katex.min.css";
 import "../styles/fonts.css";
-import { tabTitle } from "../lib/format";
+import { pdfPath, tabTitle } from "../lib/format";
 import { catalog } from "../lib/catalog";
 import { bibtex } from "../lib/citation";
 import { MCP_URL } from "../lib/site-actions.mjs";
@@ -32,6 +32,10 @@ const imageAlt = published ? title : "Portrait of Kaushik Reddy";
 const sections = ["Notes", "Blog", "Research"];
 const socialLinks = (await getEntry("pages", "home"))?.data.social ?? [];
 const doc = (await catalog(publicOrigin)).find(d => d.url === pageURL.href);
+// Same-site exports should stay on the reader's host, including local previews.
+const pdf = doc?.pdf_url?.startsWith(publicOrigin + "/")
+  ? doc.pdf_url.slice(publicOrigin.length)
+  : doc?.pdf_url ?? pdfPath(pageURL.pathname);
 const person = {
   "@type": "Person", "@id": publicOrigin + "/#person", name: "Kaushik Reddy",
   url: publicOrigin + "/", image: publicOrigin + "/portrait.webp",
@@ -91,6 +95,7 @@ const structured = JSON.stringify({ "@context": "https://schema.org", "@graph": 
     <meta name="description" content={description} />
     {shareable && <>
       <link rel="canonical" href={pageURL} />
+      {pdf && <link rel="alternate" type="application/pdf" href={pdf} title="PDF" />}
       <meta property="og:type" content={published ? "article" : "website"} />
       <meta property="og:site_name" content="Kaushik Reddy" />
       <meta property="og:title" content={title} />

@@ -1,9 +1,9 @@
 ---
-import { entrySlug, writingPath, type WritingEntry } from "../lib/catalog";
+import { entrySlug, entryPath, type ArticleEntry } from "../lib/catalog";
 import { countWords, formatDate, formatWordCount } from "../lib/format";
 
 interface Props {
-  post: WritingEntry;
+  post: ArticleEntry;
 }
 
 const { post } = Astro.props;
@@ -18,7 +18,7 @@ const titleId = `post-list-${post.collection}-${encodeURIComponent(entrySlug(pos
   data-sort-date={pubDate.toISOString()}
   data-sort-length={wordCount}
 >
-  <a class="blog-entry-link link-target" href={writingPath(post)} aria-labelledby={titleId}>
+  <a class="blog-entry-link link-target" href={entryPath(post)} aria-labelledby={titleId}>
     <h2 id={titleId}>{title}</h2>
     <span class="blog-entry-meta">
       <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>

@@ -5,6 +5,10 @@ export function tabTitle(title: string, path: string): string {
   return (path === '/' ? 'Home' : title) + ' - Kaushik Reddy';
 }
 
+export function pdfPath(path: string, custom?: string) {
+  return custom ?? (import.meta.env.PROD ? path.replace(/\/$/, '') + '/article.pdf' : undefined);
+}
+
 export function markdownViewPath(rawPath: string): string {
   return rawPath.replace(/^\/raw\//, '/markdown/').replace(/\.md$/, '.txt');
 }

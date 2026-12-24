@@ -1,6 +1,6 @@
 ---
 title: "Kaushik Reddy"
-description: "Research Intern at Redwood Research working on technical AI safety."
+description: "Research Fellow at Redwood Research working on technical AI safety."
 name: "Kaushik Reddy"
 portrait: "/portrait.webp"
 social:
@@ -21,7 +21,7 @@ social:
 
 ---
 
-I'm a Research Intern at Redwood Research, where I work on technical AI safety to reduce the risk of catastrophically bad outcomes from superintelligent AI. Previously, I was a MATS 11.0 Scholar and a W26 fellow at LASR Labs researching mechanistic interpretability. Before that, I studied at Boston University, where I helped found [AISA](https://buaisa.org).
+I'm a Research Fellow at Redwood Research, where I work on technical AI safety to reduce the risk of catastrophically bad outcomes from superintelligent AI. Previously, I was a MATS 11.0 Scholar and a W26 fellow at LASR Labs researching mechanistic interpretability. Before that, I studied at Boston University, where I helped found [AISA](https://buaisa.org).
 
 I'm originally from suburban Massachusetts, which is among the best places to grow up. Since then, I've lived in Boston and London, and now I'm in the Bay Area.
 

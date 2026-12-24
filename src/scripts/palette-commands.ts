@@ -140,7 +140,8 @@ async function openPost(choice: 'latest' | 'random') {
 
 export function createPaletteCommands(switchMode: (mode: SearchMode) => void): PaletteCommand[] {
   const md = document.querySelector<HTMLLinkElement>('link[type="text/markdown"]');
-  const pdf = document.querySelector<HTMLAnchorElement>('.pdf-link a[href]');
+  const pdf = document.querySelector<HTMLAnchorElement>('.pdf-link a[href]') ??
+    document.querySelector<HTMLLinkElement>('link[rel="alternate"][type="application/pdf"]');
   const embed = document.querySelector<HTMLLinkElement>('link[type="application/json+oembed"]');
   const handlers: Partial<Record<string, () => void>> = {
     [CAL_COMMAND]: openCalBooking,

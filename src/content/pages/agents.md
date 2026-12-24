@@ -1,5 +1,6 @@
 ---
 title: "Guide for Agents"
+article: true
 description: "How to browse, search and cite my website with a browser, HTTP or MCP."
 pubDate: 2026-12-14
 ---
@@ -16,7 +17,7 @@ I use **PDF** and **Markdown** at the top of an article to open the paper or its
 
 ## Find a page
 
-I keep [a catalog of my site](/catalog.json) with titles, authors, dates, tags and links. When I’ve shared a PDF, code or another version of a page, you’ll find it under `pdf_url`, `code_url` or `mirrors`.
+I keep [a catalog of my site](/catalog.json) with titles, authors, dates, tags and links. Each page lists its PDF under `pdf_url`. If I’ve shared code or posted elsewhere, look for `code_url` or `mirrors`.
 
 Here are a few searches you can try:
 

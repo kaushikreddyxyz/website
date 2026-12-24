@@ -1,9 +1,10 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { pdfPath } from './format';
 import { articleAuthors, researchCode } from './publication';
 import { WRITING_COLLECTIONS } from './site-actions.mjs';
 
 export type WritingCollection = typeof WRITING_COLLECTIONS[number];
-export type WritingEntry = CollectionEntry<WritingCollection>;
+export type ArticleEntry = CollectionEntry<WritingCollection> | (CollectionEntry<'pages'> & { data: { article: true } });
 
 export function entrySlug(id: string) {
   return id.replace(/\.mdx?$/, '');
@@ -13,8 +14,10 @@ function encodedSlug(slug: string) {
   return slug.split('/').map(encodeURIComponent).join('/');
 }
 
-export function writingPath(post: WritingEntry) {
-  return `/${post.collection}/${encodedSlug(entrySlug(post.id))}/`;
+export function entryPath(entry: PublishedEntry) {
+  const slug = encodedSlug(entrySlug(entry.id));
+  if (entry.collection === 'pages') return slug === 'home' ? '/' : '/' + slug + '/';
+  return '/' + entry.collection + '/' + slug + '/';
 }
 
 export function uniqueTags(tags: string[]) {
@@ -29,8 +32,8 @@ export async function publishedWriting() {
 }
 
 export async function writingByTag() {
-  const groups = new Map<string, WritingEntry[]>();
-  for (const post of await publishedWriting()) {
+  const groups = new Map<string, ArticleEntry[]>();
+  for (const post of (await publishedEntries()).filter(isArticle)) {
     for (const tag of uniqueTags(post.data.tags)) {
       const posts = groups.get(tag) ?? [];
       posts.push(post);
@@ -56,25 +59,29 @@ export async function publishedEntries() {
 
 type PublishedEntry = Awaited<ReturnType<typeof publishedEntries>>[number];
 
-export function articleMarkdownPath(path: string) {
-  return '/raw' + path.replace(/\/$/, '') + '.md';
+export function isArticle(entry: PublishedEntry): entry is ArticleEntry {
+  return entry.collection !== 'pages' || entry.data.article === true;
+}
+
+export function articleMarkdownPath(entry: PublishedEntry) {
+  return '/raw/' + entry.collection + '/' + encodedSlug(entrySlug(entry.id)) + '.md';
 }
 
 export function describe(entry: PublishedEntry, origin: string) {
   const { collection, data } = entry;
   const slug = entrySlug(entry.id);
-  const article = entry.collection === 'pages' ? null : entry.data;
-  const path = entry.collection === 'pages' ? (slug === 'home' ? '/' : `/${encodedSlug(slug)}/`) : writingPath(entry);
+  const article = isArticle(entry) ? entry.data : null;
+  const path = entryPath(entry);
   const url = new URL(path, origin).href;
   const tags = uniqueTags(article?.tags ?? []);
-  const updated = entry.collection === 'pages' ? entry.data.updated : entry.data.updatedDate;
+  const updated = article?.updatedDate ?? (entry.collection === 'pages' ? entry.data.updated : undefined);
   const authors = articleAuthors(article);
-  const pdf = article?.pdf;
+  const pdf = pdfPath(path, article?.pdf);
   const code = entry.collection === 'research' ? researchCode(entry.data) : undefined;
   const mirrors = (article?.alsoOn ?? []).map(link => ({
     kind: link.kind, url: new URL(link.url, url).href,
   }));
-  const rawPath = article ? articleMarkdownPath(path) : `/raw/pages/${encodedSlug(slug)}.md`;
+  const rawPath = articleMarkdownPath(entry);
   // Scholar is for explicitly identified papers with a locally checked, authored PDF.
   const scholarly = collection === 'research' && !!article?.scholarly &&
     !!article.pdf?.startsWith('/') && new URL(article.pdf, origin).pathname.startsWith(path);
