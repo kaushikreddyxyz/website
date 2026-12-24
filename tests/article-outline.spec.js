@@ -55,10 +55,13 @@ test('the desktop outline aligns with its first heading and the mobile outline s
     await page.setViewportSize({ width: 390, height: 812 });
     await expect(outline).toBeHidden();
     await expect(page.locator('.post-content .article-outline')).toHaveCount(0);
-    await first.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().bottom));
+    await first.evaluate(el => window.scrollBy(0, Math.ceil(el.getBoundingClientRect().bottom) + 1));
     await expect(outline).toBeVisible();
-    const chrome = await page.locator('.topbar').boundingBox();
-    expect((await outline.boundingBox()).y).toBeCloseTo(chrome.y + chrome.height, 0);
+    await expect.poll(async () => {
+      const chrome = await page.locator('.topbar').boundingBox();
+      return chrome.y + chrome.height;
+    }).toBeLessThanOrEqual(0);
+    await expect.poll(async () => (await outline.boundingBox()).y).toBeCloseTo(0, 0);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(outline).toBeHidden();
   }

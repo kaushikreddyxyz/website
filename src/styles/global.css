@@ -89,7 +89,6 @@ html {
 
 body {
   margin: 0;
-  padding-top: var(--chrome-h);
   font-family: var(--prose-font);
   font-weight: var(--reading-weight);
   color: var(--text);
@@ -177,9 +176,9 @@ textarea {
   }
 }
 
-/* Hash targets land below the fixed bar */
+/* Leave a small gap above hash targets. */
 [id] {
-  scroll-margin-top: calc(var(--chrome-h) + 10px);
+  scroll-margin-top: 10px;
 }
 
 ::selection {
@@ -244,10 +243,8 @@ main > * {
 }
 
 .topbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
+  flex: none;
   height: var(--chrome-h);
   display: flex;
   justify-content: space-between;
@@ -1265,8 +1262,7 @@ details[open] > summary.menu-choice,
    button stays reachable partway down a tall block. */
 .copy-rail {
   position: sticky;
-  /* clear the fixed menubar while riding a tall block */
-  top: calc(var(--chrome-h) + 0.75rem);
+  top: 0.75rem;
   height: 0;
   z-index: 10;
   display: flex;
@@ -1691,7 +1687,7 @@ details[open] > summary > .summary-chevron,
   --reading-size: 0.9rem;
   --reading-leading: calc(var(--reading-size) * 1.45);
   position: sticky;
-  top: var(--chrome-h);
+  top: 0;
   z-index: 35;
   color: var(--text);
   background: var(--bg);
@@ -1739,7 +1735,7 @@ details[open] > summary > .summary-chevron,
 .article-outline progress::-moz-progress-bar { background: var(--accent); }
 
 .outline-scroll {
-  max-height: min(50dvh, calc(100dvh - var(--chrome-h) - var(--outline-header-height, 40px)));
+  max-height: min(50dvh, calc(100dvh - var(--outline-header-height, 40px)));
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -1813,7 +1809,7 @@ details[open] > summary > .summary-chevron,
     grid-area: 2 / 1;
     align-self: start;
     margin-block-start: var(--outline-start, 0px);
-    top: calc(var(--chrome-h) + 1.5rem);
+    top: 1.5rem;
   }
   .article-outline summary {
     border-inline-start: var(--highlight-rule-width) solid transparent;
@@ -1826,7 +1822,7 @@ details[open] > summary > .summary-chevron,
   }
   .outline-scroll {
     position: static;
-    max-height: calc(100dvh - var(--chrome-h) - var(--outline-header-height, 2.1rem) - 3rem);
+    max-height: calc(100dvh - var(--outline-header-height, 2.1rem) - 3rem);
     border-block-end: 0;
   }
 }
@@ -1855,7 +1851,7 @@ details[open] > summary > .summary-chevron,
   /* The sticky bar reserves one closed row. The list and progress overflow
      together, keeping the track outside the scrollable area. */
   .article-outline[data-ready] .outline-scroll {
-    max-height: min(50dvh, calc(100dvh - var(--chrome-h) - var(--outline-header-height, 40px) - 3px));
+    max-height: min(50dvh, calc(100dvh - var(--outline-header-height, 40px) - 3px));
     border-block-end: 0;
   }
   .article-outline[data-ready] details[open] + progress:not([hidden]) {
@@ -1875,7 +1871,7 @@ details[open] > summary > .summary-chevron,
   .article-outline[data-ready]:not([data-docked]) { visibility: hidden; }
   .article-outline + .post-content [id]:not([data-outline-first]),
   .article-outline[data-pinned] + .post-content [data-outline-first] {
-    scroll-margin-top: calc(var(--chrome-h) + var(--outline-bar-height) + 10px);
+    scroll-margin-top: calc(var(--outline-bar-height) + 10px);
   }
   .outline-row a, .outline-row button { min-height: 36px; }
 }
@@ -2480,7 +2476,7 @@ details[open] > summary > .summary-chevron,
   width: 150px;
   flex-shrink: 0;
   position: sticky;
-  top: calc(var(--chrome-h) + 1rem);
+  top: 1rem;
 }
 
 .sp-layout > #sp-facets:not([role="listbox"]) {
@@ -3690,7 +3686,7 @@ p:has(> .prose-text > .copyable:last-child),
   .nav-toggle:has(+ :popover-open) .nav-close { display: block; }
 
   .nav-links:popover-open {
-    position: fixed;
+    position: absolute;
     inset: var(--chrome-h) 0 auto;
     width: auto;
     max-height: calc(100dvh - var(--chrome-h));
