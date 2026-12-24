@@ -401,7 +401,7 @@ test('sort options stack together on indexes and in pairs on full search', async
     await expect(options.first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const layouts = path.startsWith('/search/')
-      ? [[320, [4]], [270, [2, 2]], [200, [2, 2]], [160, [1, 1, 1, 1]]]
+      ? [[390, [4]], [320, [2, 2]], [270, [2, 2]], [200, [2, 2]], [160, [1, 1, 1, 1]]]
       : [[320, [3]], [220, [3]], [200, [1, 1, 1]], [160, [1, 1, 1]]];
     for (const [width, expected] of layouts) {
       await page.setViewportSize({ width, height: 800 });

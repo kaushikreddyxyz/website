@@ -68,7 +68,7 @@ export function initOutline(nav: HTMLElement, content: HTMLElement): void {
   }
 
   for (const branch of branches) {
-    branch.button.hidden = false;
+    branch.button.disabled = false;
     showBranch(branch, false);
     branch.button.addEventListener('click', () => {
       const open = branch.list.hidden;

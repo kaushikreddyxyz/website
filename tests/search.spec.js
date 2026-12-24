@@ -321,6 +321,34 @@ async function searchControlPositions(page) {
   }));
 }
 
+test('the view switch stays between the count and sorting until the phone layout takes over', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/search/?mode=pattern&q=needle');
+  await page.evaluate(() => document.fonts.ready);
+  const count = page.locator('#sp-results-bar #sp-count-value');
+  for (const view of ['flat', 'grouped']) {
+    await page.locator(`#sp-view [data-view="${view}"]`).click();
+    for (const width of [1100, 700, 650, 625, 600, 561, 560, 390, 350, 600, 1100]) {
+      await page.setViewportSize({ width, height: 800 });
+      const flat = width > 560 && view === 'flat';
+      await expect(count).toHaveText(flat ? '1–100 / 101 results' : width === 350 ? '2 pg.' : '2 pages', { useInnerText: true });
+      if (width <= 560) {
+        await expect(page.locator('#sp-view')).toBeHidden();
+        continue;
+      }
+      await expect.poll(() => page.evaluate(() => {
+        const box = id => document.getElementById(id).getBoundingClientRect();
+        const status = box('sp-status'), view = box('sp-view'), orders = box('sp-orders');
+        const left = view.left - status.right, right = orders.left - view.right;
+        return left > 0 && Math.abs(left - right) < 1 &&
+          Math.abs((view.top + view.bottom) - (orders.top + orders.bottom)) < 2;
+      }), { message: view + ' at ' + width }).toBe(true);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
 test('semantic reranking retains keyword hits without moving the search controls', async ({ page }) => {
   let releaseScores;
   const gate = new Promise((resolve) => { releaseScores = resolve; });
@@ -698,7 +726,7 @@ test.describe('phone layout', () => {
     await expect(page.locator('#sp-message')).toHaveText('No results.');
     await expect(rows).toHaveCount(0);
     await expect(count).toBeVisible();
-    await expect(count).toHaveText('0 pages', { useInnerText: true });
+    await expect(count).toHaveText('0 pg.', { useInnerText: true });
     await expect(page.getByRole('button', { name: 'Grouped', exact: true })).toBeHidden();
     expect(await searchControlPositions(page)).toEqual(populated);
 
@@ -706,16 +734,16 @@ test.describe('phone layout', () => {
     await expect(page.locator('#sp-results-bar #sp-count-value')).toHaveText('0 results');
     await expect(page.locator('#sp-facet-tag-tools')).toContainText('0 pages');
     await page.setViewportSize({ width: 320, height: 730 });
-    await expect(page.locator('#sp-results-footer #sp-count-value')).toHaveText('0 pages', { useInnerText: true });
+    await expect(page.locator('#sp-results-bar #sp-count-value')).toHaveText('0 pg.', { useInnerText: true });
 
     await field.fill('beacon');
     await expect(rows).toHaveCount(1);
-    await expect(count).toHaveText('1 page', { useInnerText: true });
+    await expect(count).toHaveText('1 pg.', { useInnerText: true });
     await expect(date).toHaveAttribute('aria-pressed', 'true');
     expect(await searchControlPositions(page)).toEqual(populated);
   });
 
-  test('the count moves between rows without a resize loop within one phone layout', async ({ page }) => {
+  test('sort controls wrap in pairs beside the count without a resize loop', async ({ page }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: 390, height: 765 });
@@ -723,13 +751,17 @@ test.describe('phone layout', () => {
     await page.evaluate(() => document.fonts.ready);
     for (const width of [390, 320, 390, 320]) {
       await page.setViewportSize({ width, height: 765 });
-      const container = width === 390 ? '#sp-results-bar' : '#sp-results-footer';
-      await expect(page.locator(container + ' #sp-count-value')).toBeVisible();
+      await expect(page.locator('#sp-results-bar #sp-count-value')).toBeVisible();
+      const groups = await page.locator('#sp-orders button').evaluateAll(buttons => {
+        const rows = buttons.map(el => Math.round(el.getBoundingClientRect().top));
+        return [...new Set(rows)].map(y => rows.filter(top => top === y).length);
+      });
+      expect(groups).toEqual(width === 390 ? [4] : [2, 2]);
     }
     expect(errors).toEqual([]);
   });
 
-  test('the first results keep the layout top and put an overflowing count below the list', async ({ page }) => {
+  test('the first results keep the layout top and the count above the list', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 730 });
     let releaseIndex;
     const indexGate = new Promise(resolve => { releaseIndex = resolve; });
@@ -744,7 +776,7 @@ test.describe('phone layout', () => {
     await page.evaluate(async () => { await document.fonts.ready; });
     const loadingTop = await page.locator('.sp-layout').evaluate(layout => layout.getBoundingClientRect().top);
 
-    // Read the first populated state before ResizeObserver can move the count.
+    // Check the first populated frame as well as the settled toolbar.
     await page.evaluate(() => {
       const layout = document.querySelector('.sp-layout');
       const results = document.getElementById('sp-results');
@@ -764,7 +796,7 @@ test.describe('phone layout', () => {
 
     const firstResults = await page.evaluate(() => window.firstSearchResults);
     expect(firstResults.top).toBeCloseTo(loadingTop);
-    expect(firstResults.countParent).toBe('sp-results-footer');
+    expect(firstResults.countParent).toBe('sp-results-bar');
   });
 
   test('typing a filter, tapping a suggestion, and inserting a soft-keyboard space apply chips', async ({ page }) => {

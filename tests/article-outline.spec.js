@@ -7,17 +7,78 @@ test('copyable sections follow article content, independently of outline visibil
       links.map(link => decodeURIComponent(link.hash.slice(1))));
     expect(sections.length).toBeGreaterThan(0);
     expect(sections).not.toContain('footnote-label');
-    expect(await page.locator('.anchorable').evaluateAll(els => els.map(el => el.id))).toEqual(sections);
+    expect(await page.locator('.section-link').evaluateAll(els =>
+      els.map(el => decodeURIComponent(el.hash.slice(1))))).toEqual(sections);
   }
   for (const path of ['/notes/tools-i-actually-use/', '/research/sae-feature-geometry/']) {
     await page.goto(path);
     await expect(page.locator('.article-outline')).toHaveCount(0);
-    await expect(page.locator('h2.anchorable').first()).toBeVisible();
+    await expect(page.locator('h2 > .section-link').first()).toBeAttached();
   }
-  for (const path of ['/', '/search/', '/now/']) {
+  for (const path of ['/', '/search/', '/now/', '/blog/']) {
     await page.goto(path);
-    await expect(page.locator('.anchorable')).toHaveCount(0);
+    await expect(page.locator('.section-link')).toHaveCount(0);
   }
+});
+
+test('a heading permalink copies a clean URL and follows the native fragment', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.copies = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async text => { window.copies.push(text); } },
+    });
+  });
+  const path = '/blog/localizing-factual-recall/';
+  await page.goto(path + '?theme=dark');
+  const heading = page.locator('#evaluation');
+  const link = heading.getByRole('link', { name: 'Jump to Evaluation and copy link' });
+  await page.evaluate(() => document.fonts.ready);
+  await expect(link).toHaveCSS('opacity', '0');
+  await heading.hover();
+  await expect(link).toHaveCSS('opacity', '1');
+  await expect(link).toHaveCSS('text-decoration-line', 'none');
+  const end = await heading.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el.firstChild);
+    return range.getBoundingClientRect().right;
+  });
+  expect((await link.boundingBox()).x).toBeGreaterThanOrEqual(end - 1);
+  await link.click();
+  await expect(page).toHaveURL(/\?theme=dark#evaluation$/);
+  await expect.poll(async () => (await heading.boundingBox()).y).toBeCloseTo(10, 0);
+  const clean = new URL(path + '#evaluation', page.url()).href;
+  expect(await page.evaluate(() => window.copies)).toEqual([clean]);
+  await page.goBack();
+  await expect(page).toHaveURL(/\?theme=dark$/);
+  await page.mouse.move(0, 0);
+  await link.focus();
+  await expect(link).toHaveCSS('opacity', '1');
+  await link.press('Enter');
+  await expect(page).toHaveURL(/#evaluation$/);
+  expect(await page.evaluate(() => window.copies)).toEqual([clean, clean]);
+});
+
+test('the article toolbar and desktop outline start in their final layout', async ({ page }) => {
+  await page.setViewportSize({ width: 1350, height: 850 });
+  let release;
+  const scriptsReady = new Promise(resolve => { release = resolve; });
+  await page.route('**/*.js', async route => { await scriptsReady; await route.continue(); });
+  await page.goto('/blog/localizing-factual-recall/', { waitUntil: 'commit' });
+  const citation = page.locator('[data-copy-bibtex]');
+  const layout = () => page.evaluate(() =>
+    [...document.querySelectorAll('.post-actions > *, .outline-scroll a')].filter(el => el.offsetWidth)
+      .map(el => el.textContent.trim()));
+  let before;
+  try {
+    await expect(citation).toBeVisible();
+    await expect(citation).toBeDisabled();
+    await expect(page.locator('.outline-row a').first()).toBeVisible();
+    before = await layout();
+  } finally {
+    release();
+  }
+  await expect(citation).toBeEnabled();
+  expect(await layout()).toEqual(before);
 });
 
 test('a delayed outline module leaves the first mobile heading in place', async ({ page }) => {

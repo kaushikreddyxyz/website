@@ -1,6 +1,3 @@
-// Section links: clicking a heading copies its deep link and updates the
-// URL hash (no jump, no inline decoration — feedback is the standard
-// bottom-right toast). Arriving on any hash flashes the target.
 import { copyText } from './copy-core';
 
 // The outline and copyable headings share the same section boundaries.
@@ -16,21 +13,33 @@ function flash(el: Element): void {
   setTimeout(() => el.classList.remove('flash-target'), 1800);
 }
 
-export function copySectionLink(hash: string): void {
-  const url = `${location.origin}${location.pathname}#${hash}`;
-  history.replaceState(null, '', `#${hash}`);
-  copyText(url, 'link');
+function copyPermalink(fragment: string): void {
+  // Keep view preferences (e.g. the preview theme) out of shared URLs.
+  void copyText(location.origin + location.pathname + fragment, 'link');
+}
+
+export function copyNoteLink(id: string): void {
+  const fragment = '#' + encodeURIComponent(id);
+  history.replaceState(history.state, '', fragment);
+  copyPermalink(fragment);
 }
 
 export function initAnchors(content: HTMLElement): void {
-  for (const heading of content.querySelectorAll('[id]')) {
+  for (const heading of content.querySelectorAll('h2[id], h3[id], h4[id], h5[id], h6[id]')) {
     if (!isSectionHeading(heading.localName, heading.id)) continue;
-    heading.classList.add('anchorable');
-    heading.setAttribute('title', 'Click to copy a link to this section');
-    heading.addEventListener('click', (event) => {
-      if (event.defaultPrevented || (event.target as Element).closest('a, button')) return;
-      copySectionLink(heading.id);
+    const link = document.createElement('a');
+    link.className = 'icon-link section-link';
+    link.href = '#' + encodeURIComponent(heading.id);
+    link.title = 'Jump to this section and copy its link';
+    link.setAttribute('aria-label', `Jump to ${heading.textContent?.trim()} and copy link`);
+    // Native fragment navigation handles scrolling, history and modified clicks.
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+          event.altKey || event.shiftKey) return;
+      copyPermalink(link.hash);
     });
+    heading.classList.add('anchorable');
+    heading.append(link);
   }
 
   if (location.hash) {

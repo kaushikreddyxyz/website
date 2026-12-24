@@ -1750,7 +1750,14 @@ details[open] > summary > .summary-chevron,
   color: inherit;
   cursor: pointer;
 }
-.outline-row button[hidden] { display: none; }
+/* Match the initial desktop view before the article module has loaded.
+   Without scripting leave all subsection links accessible in the disclosure. */
+@media (scripting: enabled) {
+  .article-outline:not([data-ready]) ul ul { display: none; }
+}
+@media (scripting: none) {
+  .outline-row button, .post-actions [data-copy-bibtex] { display: none; }
+}
 .outline-row:has(a[aria-current], :focus-visible),
 .outline-row:hover {
   border-inline-start-color: var(--accent);
@@ -2251,13 +2258,13 @@ details[open] > summary > .summary-chevron,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.4rem 0.9rem;
   padding-block: 0.35rem 0.55rem;
 }
 
 #sp-orders {
   flex: none;
-  margin-inline-start: auto;
   max-width: 100%;
 }
 
@@ -2279,11 +2286,6 @@ details[open] > summary > .summary-chevron,
   white-space: nowrap;
 }
 
-#sp-count-value,
-#sp-count-measure {
-  grid-area: 1 / 1;
-}
-
 /* Preserve the toolbar baseline until the result count is known. */
 #sp-count-value:empty::before {
   content: "\00a0";
@@ -2294,16 +2296,18 @@ details[open] > summary > .summary-chevron,
 }
 
 #sp-count-measure {
-  justify-self: start;
+  position: absolute;
+  inset-inline-start: 0;
   inline-size: max-content;
   block-size: 0;
   visibility: hidden;
   overflow: hidden;
 }
 
-.sp-results-footer #sp-count-measure {
-  position: absolute;
-  inset-inline-end: 0;
+/* Leave room for ordinary counts while loading. A long pagination range
+   takes up space only when actually displayed. */
+@media (width > 560px) {
+  .sp-status { min-inline-size: 8ch; }
 }
 
 .sp-short-page-unit {
@@ -2337,8 +2341,7 @@ details[open] > summary > .summary-chevron,
   cursor: pointer;
 }
 
-[data-sortable-menu],
-.sp-results-bar {
+[data-sortable-menu] {
   container: sort-area / inline-size;
 }
 
@@ -2354,7 +2357,6 @@ details[open] > summary > .summary-chevron,
 
 /* Search has four choices, so it can use pairs. Indexes go straight to one column. */
 @container sort-area (width < 17.5rem) {
-  #sp-orders { inline-size: 100%; }
   #sp-orders .sort-controls {
     display: grid;
     grid-template-columns: repeat(2, max-content);
@@ -2424,8 +2426,10 @@ details[open] > summary > .summary-chevron,
 }
 
 .sp-layout {
+  position: relative;
   display: flex;
-  gap: 2.4rem;
+  --rail-gap: 2.4rem;
+  gap: var(--rail-gap);
   align-items: flex-start;
   margin-top: 0.9rem;
 }
@@ -2442,14 +2446,16 @@ details[open] > summary > .summary-chevron,
 }
 
 .sp-facets {
-  width: 150px;
   flex-shrink: 0;
   position: sticky;
   top: 1rem;
 }
 
-.sp-layout > #sp-facets:not([role="listbox"]) {
-  max-inline-size: calc(var(--sp-rail-content-width, 100%) + 0.5rem);
+/* Switch to the existing filter shortcuts if the sidebar would crowd the toolbar.
+   Give the measuring row and the visible rail the same width limit. */
+.sp-facets:not([role="listbox"]) {
+  inline-size: min(var(--rail-width, 150px), var(--sp-rail-content-width, 100%) + 0.5rem);
+  max-inline-size: calc(100% - var(--rail-gap) - var(--toolbar-width, 0px));
 }
 
 /* Keep the desktop loading message in the results column until its filters arrive. */
@@ -2609,25 +2615,8 @@ details[open] > summary > .summary-chevron,
   padding: 0;
 }
 
-.sp-results-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem 1rem;
-  margin-top: 0.8rem;
-}
-
-.sp-results-footer:has(.sp-status) {
-  justify-content: flex-end;
-}
-
-.sp-results-bar[hidden] ~ .sp-results-footer,
-.sp-results-footer:not(:has(.sp-status)):has(.sp-pagination[hidden]) {
-  display: none;
-}
-
 .sp-pagination:not([hidden]) {
+  margin-top: 0.8rem;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -2759,11 +2748,8 @@ details[open] > summary > .summary-chevron,
 
 @media (min-width: 561px) and (max-width: 800px) {
   .sp-layout {
-    gap: clamp(1rem, 3vw, 1.75rem);
-  }
-
-  .sp-facets {
-    width: clamp(8.75rem, 20vw, 10.4rem);
+    --rail-gap: clamp(1rem, 3vw, 1.75rem);
+    --rail-width: clamp(8.75rem, 20vw, 10.4rem);
   }
 
   .sp-facet > span:first-child {
@@ -2788,6 +2774,15 @@ details[open] > summary > .summary-chevron,
   .sp-view {
     display: none;
   }
+
+  /* Keep the count above the list. Only the remaining space belongs to sorting. */
+  #sp-orders {
+    flex: 1 0 min(10rem, 100%);
+    container: sort-area / inline-size;
+  }
+
+  #sp-count-measure { position: static; }
+  #sp-count-value, #sp-count-measure { grid-area: 1 / 1; }
 
   .sp-results-bar {
     padding-block: 0.3rem 0.45rem;
@@ -3431,10 +3426,24 @@ details[open] > summary > .summary-chevron,
   font-family: var(--ui-font);
 }
 
-/* ── Section links (click a heading / sidenote to copy its link) ── */
-
-.post-content .anchorable {
-  cursor: pointer;
+/* Keep the link with the last word and the glyph out of selected text. */
+.anchorable > .section-link {
+  display: inline;
+  font: 400 clamp(1rem, 0.75em, 1.35rem)/0 var(--ui-font);
+  vertical-align: 0.08em;
+  text-decoration: none;
+  color: var(--accent);
+  user-select: none;
+}
+.section-link::before { content: "\00a0#"; }
+@media (hover: hover) {
+  .anchorable:not(:hover, :focus-within) > .section-link { opacity: 0; }
+}
+@media (pointer: coarse) {
+  .anchorable > .section-link { padding: 0.45em 0.45em 0.45em 0; }
+}
+@media print {
+  .anchorable > .section-link { display: none; }
 }
 
 /* ── Copyable unit: any [data-copy] element grows a small copy button.

@@ -116,7 +116,7 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
             target="_blank" rel="noopener" aria-label="Markdown (opens in a new tab)" data-astro-prefetch="false">
             <span class="menu-label">Markdown</span><Fragment set:html={I_EXTERNAL} />
           </a>
-          <button class="menu-action export-action" type="button" data-copy-bibtex hidden
+          <button class="menu-action export-action" type="button" data-copy-bibtex disabled
             title="Copy BibTeX" aria-label="Citation (copy BibTeX)">
             <span class="menu-label">Citation</span><Fragment set:html={copyIcon()} />
           </button>
@@ -125,7 +125,7 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
     </header>
     {outline.length > 0 && (
       <nav id="article-outline" class="article-outline" aria-label="Article outline" data-pinned={shortPost || undefined}>
-        <details>
+        <details open>
           <summary>
             <span class="outline-caption fade-overflow">{title}</span>
             <svg width="13" height="13" aria-hidden="true"><use href="/icons/navigation.svg#chevron-right" /></svg>
@@ -195,7 +195,7 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
   const cite = article.querySelector<HTMLButtonElement>('[data-copy-bibtex]');
   const citation = document.querySelector<HTMLMetaElement>('meta[name="bibtex"]')?.content;
   if (cite && citation) {
-    cite.hidden = false;
+    cite.disabled = false;
     cite.addEventListener('click', () => copyText(citation, 'BibTeX'));
   }
 </script>

@@ -1,5 +1,5 @@
 import { I_CLOSE } from '../lib/icons';
-import { copySectionLink } from './anchors';
+import { copyNoteLink } from './anchors';
 import { initCopyables } from './copyable';
 import { initCopyButtons } from './copy-button';
 
@@ -172,12 +172,12 @@ export function initSidenotes(content: HTMLElement): void {
         number.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          copySectionLink(refAnchor);
+          copyNoteLink(refAnchor);
         });
         ref.addEventListener('click', (e) => {
           if (!content.classList.contains('has-sidenotes')) return;
           e.preventDefault();
-          copySectionLink(refAnchor);
+          copyNoteLink(refAnchor);
         });
       }
 

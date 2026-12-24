@@ -34,13 +34,11 @@ export function initSearchPage() {
   const root = document.getElementById('search-page');
   if (!root) return;
   const spInput = document.getElementById('sp-input') as HTMLInputElement;
-  const spStatus = document.getElementById('sp-status')!;
   const countValue = document.getElementById('sp-count-value')!;
   const countMeasure = document.getElementById('sp-count-measure')!;
   const spMessage = document.getElementById('sp-message')!;
   const spResults = document.getElementById('sp-results')!;
   const spResultsBar = document.getElementById('sp-results-bar')!;
-  const spResultsFooter = document.getElementById('sp-results-footer')!;
   const spOrders = document.getElementById('sp-orders')!;
   const spPagination = document.getElementById('sp-pagination')!;
   const spView = document.getElementById('sp-view')!;
@@ -128,18 +126,13 @@ export function initSearchPage() {
     return rows.slice(start, end);
   };
 
-  const placeResultCount = () => {
-    const available = spResultsBar.getBoundingClientRect().width;
-    if (!available || !countMeasure.textContent) return;
-    const viewWidth = spView.getBoundingClientRect().width;
+  // Budget for both views so changing the query or switching to Flat never
+  // toggles the sidebar. On phones the sort buttons wrap in their own space.
+  const measureToolbar = () => {
+    if (narrowSearch.matches || spResultsBar.hidden || !countMeasure.textContent) return;
     const gap = parseFloat(getComputedStyle(spResultsBar).columnGap);
-    const measuredWidth = countMeasure.getBoundingClientRect().width;
-    const required = viewWidth + spOrders.getBoundingClientRect().width + measuredWidth + gap * (viewWidth ? 2 : 1);
-    if (required <= available && spStatus.parentElement !== spResultsBar) {
-      spView.before(spStatus);
-    } else if (required > available && spStatus.parentElement !== spResultsFooter) {
-      spPagination.before(spStatus);
-    }
+    const width = [countMeasure, spView, spOrders].reduce((sum, el) => sum + el.getBoundingClientRect().width, 2 * gap);
+    root.style.setProperty('--toolbar-width', Math.ceil(width) + 'px');
   };
 
   // Replace the current history entry so Back from an article restores the
@@ -187,8 +180,7 @@ export function initSearchPage() {
     const shown = resultSlice(sorted, grouped ? 'page' : 'result');
     if (!completingFilter) syncAddress(text, scopes, tags);
     spResults.innerHTML = renderPageHits(shown, results.regexes, text, grouped, expandedExcerpts);
-    // Place the count before the first populated frame can wrap the toolbar.
-    if (toolbarWasHidden) placeResultCount();
+    if (toolbarWasHidden) measureToolbar();
   };
 
   const filters = initPageFilters(root, spInput, pageChips, narrowSearch, paint);
@@ -224,14 +216,9 @@ export function initSearchPage() {
   spModes.innerHTML = modeBarHTML();
   wireModeBar(root, paint);
 
-  // The list shares the toolbar's width. Moving the count resizes the toolbar
-  // and status, so observing either can feed the layout change back into itself.
-  const countObserver = new ResizeObserver(placeResultCount);
-  for (const element of [spResults, spView, spOrders, countMeasure]) countObserver.observe(element);
-  narrowSearch.addEventListener('change', () => {
-    measureResultCount();
-    placeResultCount();
-  });
+  const toolbarObserver = new ResizeObserver(measureToolbar);
+  for (const element of [spView, spOrders, countMeasure]) toolbarObserver.observe(element);
+  narrowSearch.addEventListener('change', measureResultCount);
   onSearchUpdate(({ surface }) => {
     if (surface === 'page' && searchMode === 'smart') paint();
   });

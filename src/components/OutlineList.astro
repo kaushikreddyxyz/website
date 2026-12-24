@@ -16,8 +16,8 @@ for (const heading of headings) {
       <div class="outline-row">
         <a class="link-target" href={`#${encodeURIComponent(heading.slug)}`}><span class="outline-label">{heading.text}</span></a>
         {children.length > 0 && (
-          <button type="button" hidden aria-label={`Subsections of ${heading.text}`}
-            aria-expanded="true" aria-controls={`outline-children-${heading.slug}`}>
+          <button type="button" disabled aria-label={`Subsections of ${heading.text}`}
+            aria-expanded="false" aria-controls={`outline-children-${heading.slug}`}>
             <svg width="13" height="13" aria-hidden="true"><use href="/icons/navigation.svg#chevron-right" /></svg>
           </button>
         )}
