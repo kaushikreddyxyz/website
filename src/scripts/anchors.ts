@@ -30,7 +30,7 @@ export function initAnchors(content: HTMLElement): void {
     const link = document.createElement('a');
     link.className = 'icon-link section-link';
     link.href = '#' + encodeURIComponent(heading.id);
-    link.title = 'Jump to this section and copy its link';
+    link.title = 'Copy link';
     link.setAttribute('aria-label', `Jump to ${heading.textContent?.trim()} and copy link`);
     // Native fragment navigation handles scrolling, history and modified clicks.
     link.addEventListener('click', event => {

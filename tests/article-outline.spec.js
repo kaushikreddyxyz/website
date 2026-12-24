@@ -32,6 +32,7 @@ test('a heading permalink copies a clean URL and follows the native fragment', a
   await page.goto(path + '?theme=dark');
   const heading = page.locator('#evaluation');
   const link = heading.getByRole('link', { name: 'Jump to Evaluation and copy link' });
+  await expect(link).toHaveAttribute('title', 'Copy link');
   await page.evaluate(() => document.fonts.ready);
   await expect(link).toHaveCSS('opacity', '0');
   await heading.hover();
