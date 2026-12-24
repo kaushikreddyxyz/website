@@ -11,7 +11,7 @@ import { parse } from 'parse5';
 import worker from '../mcp/src/index.js';
 import landing from '../landing/worker.mjs';
 import { register } from '../src/scripts/webmcp.mjs';
-import { CONTACT_EMAIL } from '../src/lib/site-actions.mjs';
+import { CONTACT_EMAIL, FEEDBACK_FORM_URL } from '../src/lib/site-actions.mjs';
 import manifest from '../mcp/server.json' with { type: 'json' };
 import { portableMarkdown } from '../src/lib/portable-markdown.mjs';
 import { serveDocument } from '../src/lib/markdown-response.mjs';
@@ -123,6 +123,14 @@ before(async () => {
   routes.set('/oembed', embed.page().GET);
 });
 
+function checkFeedbackInvitation(text) {
+  const copy = text.replaceAll('’', "'").replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  assert(copy.includes('I welcome feedback from both humans and AIs on any topic.'));
+  assert(copy.includes("conveying a human's opinions"));
+  assert(copy.includes("I adopt Crocker's Rules, so please feel free to be maximally clear and direct in your communication."));
+  assert(copy.includes("You can stay anonymous. But if you're human and leave your contact details, I'd love to buy you a coffee :)"));
+}
+
 test('discovery on both sites leads to the same public, cacheable card and stateless RPC server', async () => {
   const endpoint = 'https://mcp.example.org';
   const env = { ...testEnv, PUBLIC_MCP_URL: endpoint };
@@ -146,7 +154,9 @@ test('discovery on both sites leads to the same public, cacheable card and state
   for (const [directory, url] of [[dist, card.remotes[0].url], [join(root, 'landing/dist'), endpoint]]) {
     const file = path => readFile(join(directory, path), 'utf8');
     assert((await file('index.html')).includes(catalogPath));
-    assert((await file('llms.txt')).split('\n').slice(0, 6).join('\n').includes(url));
+    const index = await file('llms.txt');
+    assert(index.split('\n').slice(0, 6).join('\n').includes(url));
+    checkFeedbackInvitation(index);
     const { entries: [entry] } = JSON.parse(await file(catalogPath));
     assert.equal(entry.type, 'application/mcp-server-card+json');
     assert.equal(entry.url, url + '/server-card');
@@ -195,6 +205,9 @@ test('landing forwards only known read routes and preserves search parameters', 
     assert.equal(reply.headers.get('cache-control'), 'no-store');
   }
   assert.equal((await visit('/agents/', 'HEAD')).status, 307);
+  assert.equal((await visit('/feedback')).headers.get('location'), FEEDBACK_FORM_URL);
+  assert.equal((await visit('/feedback/', 'HEAD')).status, 302);
+  assert.equal((await visit('/feedback', 'POST')).headers.get('location'), null);
   assert.equal(await (await visit('/api/posts.json', 'POST')).text(), 'asset');
   for (const path of ['/', '/llms.txt', '/random', '/.well-known/ai-catalog.json', '/webmcp.js']) {
     assert.equal(await (await visit(path)).text(), 'asset');
@@ -327,6 +340,9 @@ test('both guides use working live examples and new tags propagate without confi
   assert(html.includes('/agents/citation.bib'));
   const md = await read('raw/pages/agents.md');
   assert(md.startsWith('---\ntitle: "AI Agent Guide"'));
+  checkFeedbackInvitation(md);
+  assert.match(md, /choose `Human` for `sender`.*Otherwise choose `AI`/);
+  assert(md.includes(site + '/feedback'));
   assert(md.includes(site + '/raw/pages/now.md'));
   assert(!md.includes('Easter egg'));
   assert(!(await read('rss.xml')).includes('/agents/</link>'));
@@ -530,9 +546,17 @@ test('browser and remote reads agree with HTTP, including legacy MCP text respon
   assert.equal(server.type, 'streamable-http');
   const init = await rpc({ id: 0, method: 'initialize', params: { protocolVersion: '2025-11-25' } });
   assert.equal(init.status, 200);
-  assert.equal((await init.json()).result.protocolVersion, '2025-11-25');
+  const { result: initialized } = await init.json();
+  assert.equal(initialized.protocolVersion, '2025-11-25');
+  checkFeedbackInvitation(initialized.instructions);
   const list = await (await rpc({ id: 1, method: 'tools/list' })).json();
   const names = list.result.tools.map(t => t.name);
+  const feedback = list.result.tools.find(t => t.name === 'send_feedback');
+  checkFeedbackInvitation(feedback.description);
+  const sender = feedback.inputSchema.properties.sender;
+  assert.deepEqual(sender.enum, ['AI', 'Human']);
+  assert.match(sender.description, /Whose opinions are you sharing/);
+  assert.match(sender.description, /Human for a person.s opinions/);
   assert.deepEqual(names, ['list_posts', 'search', 'get_post', 'get_citation', 'get_site_info',
     'get_random_post', 'get_embed', 'sudo', 'book_meeting', 'send_feedback']);
   assert.deepEqual([...browser.keys()], names);
@@ -652,7 +676,7 @@ test('WebMCP reports missing routes without fetching a second set of assets', as
     ['/api/posts.json', '/api/search.json', '/oembed']);
 });
 
-test('WebMCP uses the configured Worker for availability and one deliberate feedback submission', async t => {
+test('WebMCP uses the configured Worker and identifies whose opinions are shared on Google Forms', async t => {
   const endpoint = 'https://mcp.example.org/';
   const browser = new Map();
   const submissions = [];
@@ -670,7 +694,7 @@ test('WebMCP uses the configured Worker for availability and one deliberate feed
     }
     assert.equal(new URL(url).hostname, 'docs.google.com');
     assert.equal(init.method, 'POST');
-    submissions.push([...new URLSearchParams(init.body).values()]);
+    submissions.push(Object.fromEntries(new URLSearchParams(init.body)));
     return new Response('OK');
   });
   await register({ registerTool: tool => browser.set(tool.name, tool) }, site, endpoint);
@@ -682,7 +706,14 @@ test('WebMCP uses the configured Worker for availability and one deliberate feed
   assert.deepEqual((await book()).options.map(o => o.slug), ['15min', '30min']);
   assert.deepEqual((await book({ event: '15min' })).available_starts, []);
   assert.equal((await send({ message: 'Mock only' })).submitted, true);
-  assert.deepEqual(submissions, [['AI', 'Mock only']]);
+  await send({ sender: 'AI', message: 'AI observation' });
+  await send({ sender: 'Human', message: 'Human note', contact: 'test@example.org' });
+  await assert.rejects(send({ sender: 'No', message: 'Invalid' }), /sender/);
+  assert.deepEqual(submissions, [
+    { 'entry.1438150438': 'AI', 'entry.274389824': 'Mock only' },
+    { 'entry.1438150438': 'AI', 'entry.274389824': 'AI observation' },
+    { 'entry.1438150438': 'Human', 'entry.274389824': 'Human note', 'entry.1158843188': 'test@example.org' },
+  ]);
   mock.mock.resetCalls();
   mock.mock.mockImplementation(async (_, init) => Response.json({
     id: JSON.parse(init.body).id, result: { content: [{ type: 'text', text: '{"delivered":true}' }] },
@@ -748,7 +779,10 @@ test('permanent guide and discovery still work after replacing all writing', asy
   for (const match of md.matchAll(/\]\(<(https?:\/\/[^>]+)>\)/g)) {
     const link = new URL(match[1]);
     if (link.origin !== site) continue;
-    if (link.pathname.startsWith('/api/')) {
+    if (link.pathname === '/feedback') {
+      assert((await read('_redirects')).split('\n').some(line =>
+        line.split(/\s+/).join(' ') === '/feedback ' + FEEDBACK_FORM_URL + ' 302'));
+    } else if (link.pathname.startsWith('/api/')) {
       const result = await get(link.href);
       assert((result.results || result.posts).length, link.href);
     } else {
