@@ -380,18 +380,30 @@ test('semantic grouping links to the best passage and flat results keep their re
   await expect(links.nth(0)).toHaveAttribute('href', note.u);
   await expect(links.nth(1)).toHaveAttribute('href', entries[1].u);
   const scores = links.locator('.search-result-score');
-  await expect(scores).toHaveText(['81% match', '49% match']);
-  await expect(scores.first()).toHaveAttribute('title', 'Estimated relevance to your query.');
+  await expect(scores).toHaveText(['81%', '49%']);
+  await expect(scores.first()).toHaveAttribute('title', 'Estimated semantic relevance');
   await expect(links.locator('.search-result-date')).toHaveText([note.d, blog.d]);
 
   await page.getByRole('button', { name: 'Flat', exact: true }).click();
   await expect(links).toHaveCount(3);
   await expect(links.locator('.search-result-date')).toHaveText([note.d, blog.d, blog.d]);
-  await expect(scores).toHaveText(['81% match', '49% match']);
+  await expect(scores).toHaveText(['81%', '49%']);
   await expect(links.nth(2).locator('.search-result-score')).toHaveCount(0);
   await expect(links.nth(0)).toHaveAttribute('href', note.u);
   await expect(links.nth(1)).toHaveAttribute('href', entries[1].u);
   await expect(links.nth(2)).toHaveAttribute('href', entries[0].u);
+});
+
+test('semantic rings leave a gap when relevance rounds to 100%', async ({ page }) => {
+  await page.route('**/search/index.json', route => route.fulfill({
+    json: { dims: 1, entries: entries.slice(0, 3) },
+  }));
+  await page.route('**/api/rerank', route => route.fulfill({ json: { scores: [0.994, 0.995, 1] } }));
+  await page.goto('/search/?mode=semantic&q=needle&view=flat');
+  const rings = page.locator('#sp-results .search-result-score');
+  await expect(rings).toHaveText(['>99%', '>99%', '99%']);
+  await expect(rings.first()).toHaveAccessibleName('Estimated semantic relevance over 99%');
+  await expect(rings.first().locator('circle[stroke-dasharray]')).toHaveAttribute('stroke-dasharray', '99 100');
 });
 
 test('semantic reranking includes keyword hits and keeps the local tail in order', async ({ page }) => {
@@ -425,7 +437,7 @@ test('semantic reranking includes keyword hits and keeps the local tail in order
   expect(batches.map(docs => docs.map(doc => doc.split('\n')[0])))
     .toEqual([[candidates[0], candidates[33], ...candidates.slice(1, 29)].map(hit => hit.t)]);
   await expect(links.locator('.search-result-score')).toHaveCount(30);
-  await expect(links.first().locator('.search-result-score')).toHaveText('89% match');
+  await expect(links.first().locator('.search-result-score')).toHaveText('89%');
   await expect(links.nth(30).locator('.search-result-score')).toHaveCount(0);
 });
 
@@ -1050,7 +1062,7 @@ test('a related result cannot displace an exact title, even with a stronger scor
     await page.goto('/search/?mode=semantic&q=formatting');
     const rows = page.locator('#sp-results .kbar-title');
     await expect(rows).toHaveText([direct.t, related.t]);
-    await expect(page.locator('#sp-results .search-result-score')).toHaveText([score < 0.1 ? '1% match' : '81% match']);
+    await expect(page.locator('#sp-results .search-result-score')).toHaveText([score < 0.1 ? '1%' : '81%']);
     if (score < 0.1) await expect(page.locator('#sp-message')).toContainText('keyword matches and possibly related results');
     else await expect(page.locator('#sp-message')).toBeHidden();
     await page.locator('#sp-facet-tag-tools').click();
@@ -1147,8 +1159,8 @@ for (const surface of ['page', 'palette']) {
       second.resolve();
       await expect(message).toBeHidden();
       await expect(title).toHaveText([note.t]);
-      await expect(root.locator('.search-result-score')).toHaveText('88% match');
-      await expect(root.locator('.search-result-score')).toHaveAttribute('title', 'Estimated relevance to your query.');
+      await expect(root.locator('.search-result-score')).toHaveText('88%');
+      await expect(root.locator('.search-result-score')).toHaveAttribute('title', 'Estimated semantic relevance');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       if (!palette) await expect(page.locator('#sp-chips')).toHaveText(/#tools/);
     } finally {

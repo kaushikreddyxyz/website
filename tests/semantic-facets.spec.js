@@ -63,7 +63,7 @@ test('the Semantic palette retains tagged results and passes the query to Full s
   await expect(removeTag).toHaveCount(0);
   await expect(results).toHaveCount(1);
   await expect(results.first()).toContainText(note.t);
-  await expect(results.first().locator('.search-result-score')).toHaveText('81% match');
+  await expect(results.first().locator('.search-result-score')).toHaveText('81%');
 
   await query.fill('#math');
   await expect(options.filter({ hasText: '#math' }).first()).toBeVisible();

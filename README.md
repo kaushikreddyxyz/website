@@ -207,8 +207,9 @@ and spelling corrections) with related passages from the browser model.
 Cloudflare can reorder up to 30 of them. The remaining passages keep their
 local order. A low score cannot delete a match. Exact titles lead in relevance
 order. The grey message explains when search falls back to keywords.
-The match percentage shows the reranker's relevance estimate for the linked
-passage, rounded independently for each result. It is not a probability.
+The grey ring shows the reranker's estimated relevance for the linked
+passage. These scores are uncalibrated and round independently. Scores
+that would round to 100% show `>99%` with a small gap in the ring.
 Local results and weak hits retained for their keywords have no percentage.
 Data Saver skips the model download and uses the keyword shortlist for
 cloud reranking.

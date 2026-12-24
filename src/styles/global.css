@@ -718,7 +718,6 @@ details[open] > summary.menu-choice,
 
 .blog-entry-meta,
 .search-result-date,
-.search-result-score,
 .search-result-context {
   font-size: 0.9rem;
   font-family: var(--ui-font);
@@ -2979,10 +2978,39 @@ details[open] > summary.menu-choice,
   gap: 0.18rem;
 }
 
+/* A ring alone has no date baseline to align with the title. */
+.search-result-meta:has(.search-result-score):not(:has(.search-result-date)) {
+  align-self: start;
+}
+
 .search-result-indicators {
   display: flex;
   align-items: center;
   gap: 0.45rem;
+}
+
+.search-result-score {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  aspect-ratio: 1;
+  font: var(--reading-weight) 0.75rem/1 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.search-result-score > * {
+  grid-area: 1 / 1;
+}
+
+.search-result-score .ui-text {
+  text-box: trim-both cap alphabetic;
+}
+
+.search-result-score svg {
+  width: 100%;
+  pointer-events: none;
 }
 
 .sp-item .kbar-title {
