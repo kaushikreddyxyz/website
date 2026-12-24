@@ -1502,10 +1502,7 @@ details[open] > summary.menu-choice,
 
 /* Pair a sidenote with its reference and briefly mark jump destinations. */
 @media screen {
-  .post-content a[data-footnote-ref][data-note-active]:not(:focus-visible) {
-    background-color: var(--ruled-highlight);
-  }
-
+  .post-content a[data-footnote-ref][data-note-active]:not(:focus-visible),
   .post-content a[data-footnote-ref][aria-expanded="true"] {
     background-color: var(--ruled-highlight);
     border-block-end-color: var(--accent);

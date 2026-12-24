@@ -68,7 +68,10 @@ test('hover and focus pair each margin note with its own reference', async ({ pa
   await expect(number).toHaveCSS('background-color', transparent);
   await note.hover();
   await expect(marker).toHaveAttribute('data-note-active', '');
+  await expectMarkerRule(marker);
+  await expectPlainMarker(repeated.first());
   await number.hover();
+  await expectMarkerRule(marker);
   await expect(number).toHaveCSS('background-image', 'none');
   await expect(number).not.toHaveCSS('background-color', transparent);
   await expect(number).toHaveCSS('text-decoration-line', 'none');
@@ -76,6 +79,7 @@ test('hover and focus pair each margin note with its own reference', async ({ pa
   await expect(marker).toHaveCSS('background-color', await number.evaluate(el => getComputedStyle(el).backgroundColor));
   await number.click();
   await page.mouse.move(0, 0);
+  await expectPlainMarker(marker);
   await expect(number).toHaveCSS('background-color', transparent);
   await page.keyboard.press('Tab');
   await number.focus();
