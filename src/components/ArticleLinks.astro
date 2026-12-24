@@ -1,4 +1,6 @@
 ---
+import { I_EXTERNAL } from "../lib/icons";
+
 interface Props {
   path: string;
   pdf?: string;
@@ -13,10 +15,13 @@ const href = pdf ?? (import.meta.env.PROD ? `${path.replace(/\/$/, "")}/article.
   <span class="article-links">
     {href && (
       <span class="pdf-link">
-        <a class="post-action" href={href} type="application/pdf" target="_blank"
-          rel="noopener" data-astro-prefetch="false" data-generated={pdf ? undefined : "true"}>PDF</a>
+        <a class="menu-action export-action" href={href} type="application/pdf" target="_blank"
+          aria-label="PDF (opens in a new tab)"
+          rel="noopener" data-astro-prefetch="false" data-generated={pdf ? undefined : "true"}>
+          <span class="menu-label">PDF</span><Fragment set:html={I_EXTERNAL} />
+        </a>
       </span>
     )}
-    {code && <a class="post-action" href={code}>Code</a>}
+    {code && <a class="menu-action" href={code}>Code</a>}
   </span>
 )}

@@ -29,12 +29,12 @@ test.beforeEach(async ({ page }) => {
 test('palette opens RSS and the appropriate Markdown link in a new tab', async ({ page }) => {
   // RSS and the index are generated at build time. Use plain text so neither
   // browser starts a download when checking the new tab's destination.
-  await page.context().route(/\/(rss\.xml|llms\.txt|raw\/.*\.md)$/, route =>
+  await page.context().route(/\/(rss\.xml|llms\.txt)$/, route =>
     route.fulfill({ contentType: 'text/plain', body: 'test' }));
   for (const [path, command, label, destination] of [
     ['/', '/rss', 'RSS feed', '/rss.xml'],
-    ['/', '/md', 'page as Markdown', '/raw/pages/home.md'],
-    ['/blog/localizing-factual-recall/', '/md', 'page as Markdown', '/raw/blog/localizing-factual-recall.md'],
+    ['/', '/md', 'page as Markdown', '/markdown/pages/home.txt'],
+    ['/blog/localizing-factual-recall/', '/md', 'page as Markdown', '/markdown/blog/localizing-factual-recall.txt'],
     ['/blog/', '/md', 'Markdown index', '/llms.txt'],
   ]) {
     await page.goto(path);
@@ -128,7 +128,7 @@ test('the search model is warmed once and reused across page loads', async ({ br
   }
 });
 
-test('Pattern search reads URL settings and keeps the address stable as controls change', async ({ page }) => {
+test('Pattern search updates the URL as controls change and restores the latest settings', async ({ page }) => {
   const initial = '/search/?mode=pattern&q=needle&page=2';
   await page.goto(initial);
   const rows = page.locator('#sp-results > li');
@@ -139,14 +139,14 @@ test('Pattern search reads URL settings and keeps the address stable as controls
   await page.getByRole('button', { name: 'First result page' }).click();
   await expect(rows).toHaveCount(100);
   await expect(count).toHaveText('1–100 / 101 results');
-  await expect(page).toHaveURL(initial);
+  await expect(page).toHaveURL('/search/?mode=pattern&q=needle');
 
   await page.getByRole('button', { name: 'Grouped', exact: true }).click();
   await expect(count).toHaveText('2 pages', { useInnerText: true });
   await expect(rows.first()).toContainText('100 matches');
   await page.getByRole('button', { name: 'Date', exact: true }).click();
   await expect(rows.first()).toContainText(note.t);
-  await expect(page).toHaveURL(initial);
+  await expect(page).toHaveURL('/search/?mode=pattern&q=needle&view=grouped&sort=newest');
 
   const sorted = '/search/?mode=pattern&q=needle&view=grouped&sort=newest&word=1';
   await page.goto(sorted);
@@ -158,10 +158,10 @@ test('Pattern search reads URL settings and keeps the address stable as controls
   await expect(count).toHaveText('1 page', { useInnerText: true });
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText(blog.t);
-  await expect(page).toHaveURL(sorted);
+  await expect(page).toHaveURL(sorted + '&case=1');
   await page.reload();
-  await expect(count).toHaveText('2 pages', { useInnerText: true });
-  await expect(rows.first()).toContainText(note.t);
+  await expect(count).toHaveText('1 page', { useInnerText: true });
+  await expect(rows.first()).toContainText(blog.t);
 });
 
 test('Regex keeps palette and URL matches, case, highlights and grouped counts in sync', async ({ page }) => {
@@ -246,14 +246,16 @@ for (const surface of ['page', 'palette']) {
   });
 }
 
-test('menu sorting reads the initial order from the URL and keeps the address stable', async ({ page }) => {
+test('menu sorting restores the latest order from the URL', async ({ page }) => {
   const initial = '/tags/demo/?sort=title';
   await page.goto(initial);
   const titles = page.locator('[data-sort-list] h2');
   await expect(titles.first()).toHaveText('Formatting & Layout Stress Test');
   await page.getByRole('button', { name: 'Title', exact: true }).click();
   await expect(titles.first()).toHaveText('Lorem Ipsum');
-  await expect(page).toHaveURL(initial);
+  await expect(page).toHaveURL('/tags/demo/?sort=title-desc');
+  await page.reload();
+  await expect(titles.first()).toHaveText('Lorem Ipsum');
 });
 
 test('each sortable listing displays the word count it sorts by', async ({ page }) => {
@@ -267,16 +269,16 @@ test('each sortable listing displays the word count it sorts by', async ({ page 
   }
 });
 
-test('length sorting shows passage counts in Flat and page counts in Grouped', async ({ page }) => {
+test('Length still sorts Pattern results by passage or page, showing only dates and matches', async ({ page }) => {
   // The longest page has the shortest passage. The indexed text may also be truncated.
   await page.route('**/search/index.json', route => route.fulfill({ json: {
     dims: 1, entries: [{ ...entries[0], w: 1200 }, { ...note, w: 40, l: 30 }],
   } }));
   await page.goto('/search/?mode=pattern&q=needle&view=flat&sort=shortest');
-  const lengths = page.locator('#sp-results .search-result-length');
-  await expect(lengths).toHaveText(['6-word passage', '30-word passage']);
+  const metadata = page.locator('#sp-results .search-result-meta');
+  await expect(metadata).toHaveText([/2024-01-01\s*1 match$/, /2025-05-04\s*1 match$/], { useInnerText: true });
   await page.getByRole('button', { name: 'Grouped', exact: true }).click();
-  await expect(lengths).toHaveText(['40 words', '1,200 words']);
+  await expect(metadata).toHaveText([/2025-05-04\s*1 match$/, /2024-01-01\s*1 match$/], { useInnerText: true });
 });
 
 test('empty Semantic browses eligible pages and empty Pattern waits for text', async ({ page }) => {
@@ -284,10 +286,11 @@ test('empty Semantic browses eligible pages and empty Pattern waits for text', a
   await page.goto(initial);
   const rows = page.locator('#sp-results > li');
   await expect(rows).toHaveCount(2);
+  await expect(rows.locator('.search-result-score')).toHaveCount(0);
   await page.getByRole('button', { name: 'Pattern', exact: true }).click();
   await expect(rows).toHaveCount(0);
   await expect(page.locator('#sp-results-bar')).toBeHidden();
-  await expect(page).toHaveURL(initial);
+  await expect(page).toHaveURL('/search/?mode=pattern');
   await page.goto('/search/?mode=semantic&in=notes');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText(note.t);
@@ -318,7 +321,7 @@ async function searchControlPositions(page) {
   }));
 }
 
-test('semantic reranking updates the counts without moving the search controls', async ({ page }) => {
+test('semantic reranking retains keyword hits without moving the search controls', async ({ page }) => {
   let releaseScores;
   const gate = new Promise((resolve) => { releaseScores = resolve; });
   await page.route('**/api/rerank', async (route) => {
@@ -336,26 +339,28 @@ test('semantic reranking updates the counts without moving the search controls',
   const initial = await searchControlPositions(page);
   try {
     await page.getByRole('textbox', { name: 'Search', exact: true }).fill('beacon');
-    await expect(rows).toHaveCount(1);
-    await expect(toolsFacet).toContainText('1 page');
-    await expect(page.locator('#sp-facet-tag-math')).toContainText('0 pages');
+    await expect(page.locator('#sp-message')).toHaveText('Searching by keyword and meaning…');
+    await expect(rows).toHaveCount(0);
+    await expect(count).toBeEmpty();
     expect(await searchControlPositions(page)).toEqual(initial);
     await toolsFacet.focus();
   } finally {
     releaseScores();
   }
   const message = page.locator('#sp-message');
-  await expect(message).toHaveText('No results.');
-  await expect(rows).toHaveCount(0);
-  await expect(count).toHaveText('0 pages', { useInnerText: true });
-  await expect(toolsFacet).toContainText('0 pages');
+  await expect(message).toHaveText('No strong semantic matches. Showing keyword matches.');
+  await expect(toolsFacet).toContainText('1 page');
+  await expect(page.locator('#sp-facet-tag-math')).toContainText('0 pages');
+  await expect(rows).toHaveCount(1);
+  await expect(count).toHaveText('1 page', { useInnerText: true });
+  await expect(toolsFacet).toContainText('1 page');
   await expect(toolsFacet).toBeEnabled();
   await expect(toolsFacet).toBeFocused();
   expect(await searchControlPositions(page)).toEqual(initial);
   const toolbar = await page.locator('#sp-results-bar').boundingBox();
   expect((await message.boundingBox()).y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height);
   await page.getByRole('button', { name: 'Flat', exact: true }).click();
-  await expect(count).toHaveText('0 results');
+  await expect(count).toHaveText('1 result');
   expect(await searchControlPositions(page)).toEqual(initial);
 });
 
@@ -374,10 +379,16 @@ test('semantic grouping links to the best passage and flat results keep their re
   await expect(links).toHaveCount(2);
   await expect(links.nth(0)).toHaveAttribute('href', note.u);
   await expect(links.nth(1)).toHaveAttribute('href', entries[1].u);
-  await expect(page.locator('#sp-results .kbar-conf')).toHaveCount(2);
+  const scores = links.locator('.search-result-score');
+  await expect(scores).toHaveText(['81% match', '49% match']);
+  await expect(scores.first()).toHaveAttribute('title', 'Estimated relevance to your query.');
+  await expect(links.locator('.search-result-date')).toHaveText([note.d, blog.d]);
 
   await page.getByRole('button', { name: 'Flat', exact: true }).click();
   await expect(links).toHaveCount(3);
+  await expect(links.locator('.search-result-date')).toHaveText([note.d, blog.d, blog.d]);
+  await expect(scores).toHaveText(['81% match', '49% match']);
+  await expect(links.nth(2).locator('.search-result-score')).toHaveCount(0);
   await expect(links.nth(0)).toHaveAttribute('href', note.u);
   await expect(links.nth(1)).toHaveAttribute('href', entries[1].u);
   await expect(links.nth(2)).toHaveAttribute('href', entries[0].u);
@@ -413,8 +424,9 @@ test('semantic reranking includes keyword hits and keeps the local tail in order
     .toEqual(candidates.slice(29, 33).map(hit => hit.u));
   expect(batches.map(docs => docs.map(doc => doc.split('\n')[0])))
     .toEqual([[candidates[0], candidates[33], ...candidates.slice(1, 29)].map(hit => hit.t)]);
-  const percentages = await page.locator('#sp-results .ring-num').allTextContents();
-  expect(percentages.reduce((sum, value) => sum + Number.parseInt(value, 10), 0)).toBe(100);
+  await expect(links.locator('.search-result-score')).toHaveCount(30);
+  await expect(links.first().locator('.search-result-score')).toHaveText('89% match');
+  await expect(links.nth(30).locator('.search-result-score')).toHaveCount(0);
 });
 
 test('Semantic resolves a title typo while Pattern stays literal', async ({ page }) => {
@@ -429,16 +441,55 @@ test('Semantic resolves a title typo while Pattern stays literal', async ({ page
   await page.goto('/search/?mode=semantic&q=frmatting');
   await expect(page.locator('#sp-results .sp-item-link')).toHaveAttribute('href', formatting.u);
   const notice = page.locator('#sp-message');
-  await expect(notice).toHaveText('No strong matches. Here are some possibly related results.');
+  await expect(notice).toHaveText('No strong semantic matches. Showing keyword matches.');
   const toolbar = await page.locator('#sp-results-bar').boundingBox();
   const box = await notice.boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height);
   expect((await page.locator('#sp-results').boundingBox()).y).toBeGreaterThanOrEqual(box.y + box.height);
   expect(batches).toHaveLength(1);
   expect(batches[0].q).toBe('formatting');
-  await expect(page.locator('#sp-results .kbar-conf')).toHaveCount(0);
+  await expect(page.locator('#sp-results .search-result-score')).toHaveCount(0);
   await page.getByRole('button', { name: 'Pattern', exact: true }).click();
   await expect(page.locator('#sp-results .sp-item-link')).toHaveCount(0);
+});
+
+test('a corrected title survives low local and cloud scores for the current query', async ({ page }) => {
+  const title = { ...blog, t: 'Formatting guide', u: '/blog/format/', v: Buffer.from([0, 127]).toString('base64') };
+  await page.route('**/search/index.json', route => route.fulfill({
+    json: { dims: 2, calib: { lo: 0, hi: 1 }, entries: [title] },
+  }));
+  // Hold both steps so a provisional list cannot silently pass this test.
+  const model = Promise.withResolvers();
+  await page.context().route('**/search/vocab.json', async route => {
+    await model.promise;
+    await route.fulfill({ json: { meta: { rows: 2, dims: 2 }, vocab: { formatting: 1 }, unkId: 0 } });
+  });
+  const weights = Buffer.from([0, 0, 127, 0, 0, 0, 128, 63, 0, 0, 128, 63]);
+  await page.context().route('**/search/m2v.bin', route => route.fulfill({ body: weights }));
+  const cloud = Promise.withResolvers();
+  await page.route('**/api/rerank', async route => {
+    await cloud.promise;
+    await route.fulfill({ json: { scores: [0] } });
+  });
+  const link = page.locator('#sp-results .sp-item-link');
+  const message = page.locator('#sp-message');
+  await page.goto('/search/?mode=semantic&q=frmatting&tags=math');
+  await expect(message).toHaveText('Searching by keyword and meaning…');
+  await expect(link).toHaveCount(0);
+  const request = page.waitForRequest('**/api/rerank');
+  model.resolve();
+  expect((await request).postDataJSON().q).toBe('formatting');
+  await expect(message).toHaveText('Searching by keyword and meaning…');
+  await expect(link).toHaveCount(0);
+  const response = page.waitForResponse('**/api/rerank');
+  cloud.resolve();
+  await (await response).finished();
+  await expect(message).toHaveText('No strong semantic matches. Showing keyword matches.');
+  await expect(page.locator('#sp-input')).toHaveValue('frmatting');
+  await expect(link).toHaveAttribute('href', title.u);
+  await page.locator('#sp-input').fill('zzzzzzzzzz');
+  await expect(message).toHaveText('No results.');
+  await expect(link).toHaveCount(0);
 });
 
 test('Semantic includes matching text from late in a passage in the reranker excerpt', async ({ page }) => {
@@ -474,6 +525,150 @@ test('Tab takes the hovered palette filter and Full search carries it to the pag
 
 test.describe('phone layout', () => {
   test.use({ viewport: { width: 390, height: 812 }, hasTouch: true, isMobile: true });
+
+  test('wrapped search labels align with the query and tap targets stay inside the field', async ({ page }) => {
+    for (const params of ['mode=pattern', 'mode=semantic&tags=tooling']) {
+      await page.goto('/search/?' + params);
+      await expect(page.locator('#sp-modes [aria-pressed="true"].menu-choice')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      for (const query of ['', 'needle'.repeat(20)]) {
+        await page.locator('#sp-input').fill(query);
+        for (const width of [153, 174, 187, 190, 234, 287, 318, 320, 360, 361, 390]) {
+          await page.setViewportSize({ width, height: 812 });
+          const violations = await page.locator('#sp-inputrow').evaluate(row => {
+            const box = row.getBoundingClientRect();
+            const css = getComputedStyle(row);
+            const left = box.left + row.clientLeft + parseFloat(css.paddingLeft);
+            const right = box.right - row.clientLeft - parseFloat(css.paddingRight);
+            const issues = [];
+            let lastModeY = row.querySelector('input').getBoundingClientRect().bottom;
+            for (const el of row.querySelectorAll('input, button, .filter-chip, .kbar-match-glyph, .kbar-mode .ui-text')) {
+              const rect = el.getBoundingClientRect();
+              if (!rect.width) continue;
+              // The empty field's caret and the modifier padding sit outside the text inset.
+              const padded = el.matches('input:placeholder-shown, [data-gopt], .kbar-match-glyph');
+              const bound = padded ? box.left + row.clientLeft : left;
+              if (rect.left < bound - 0.5 || rect.right > right + 0.5) issues.push(el.outerHTML);
+              if (el.matches('[data-gopt]') && Math.min(rect.width, rect.height) < 36) issues.push('Small target');
+              if (el.matches('.kbar-mode')) {
+                const label = el.querySelector('.ui-text').getBoundingClientRect();
+                if (rect.top > lastModeY + 1 && Math.abs(label.left - left) > 0.5) {
+                  issues.push('Indented row at ' + el.textContent.trim());
+                }
+                lastModeY = rect.bottom;
+              }
+            }
+            return issues;
+          });
+          expect(violations, params + ' at ' + width).toEqual([]);
+        }
+      }
+    }
+  });
+
+  test('filter shortcuts stay on the left and the caret clears the placeholder', async ({ page }) => {
+    await page.goto('/search/?mode=pattern');
+    const input = page.locator('#sp-input');
+    const section = page.locator('.sp-filter-shortcuts [data-filter-prefix="@"] .ui-text');
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [287, 390, 920, 320]) {
+      await page.setViewportSize({ width, height: 760 });
+      const narrow = width < 560;
+      await expect(input).toHaveAttribute('placeholder', narrow ? /^\u2009Search$/ : /^\u2009Search,/);
+      await input.focus();
+      const caret = await input.boundingBox();
+      const gap = await input.evaluate(el => {
+        const style = getComputedStyle(el);
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+        return ctx.measureText(el.placeholder[0]).width;
+      });
+      const box = await page.locator('#sp-inputrow').boundingBox();
+      if (narrow) expect((await section.boundingBox()).x).toBeCloseTo(box.x, 0);
+      await input.fill('needle');
+      const typed = await input.boundingBox();
+      expect(typed.x - caret.x).toBeGreaterThan(1);
+      expect(Math.abs(typed.x - caret.x - gap)).toBeLessThan(1);
+      if (narrow) {
+        await expect(page.locator('#sp-count-value')).toBeVisible();
+        expect((await section.boundingBox()).x).toBeCloseTo(box.x, 0);
+      }
+      await input.fill('');
+    }
+  });
+
+  test('the palette aligns wrapped labels and keeps the divider between adjacent groups', async ({ page }) => {
+    await page.goto('/search/?mode=pattern');
+    await page.locator('.nav-search').click();
+    const row = page.locator('.kbar-inputrow');
+    const input = row.locator('input');
+    const match = row.locator('[data-gopt="case"]');
+    const modes = row.locator('.kbar-mode-group');
+    await expect(match).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [235, 287, 320, 361, 390]) {
+      await page.setViewportSize({ width, height: 812 });
+      const first = await match.locator('.ui-text').boundingBox();
+      const mode = await modes.locator('.ui-text').first().boundingBox();
+      const split = mode.y > first.y + first.height;
+      expect(split).toBe(width < 320);
+      expect(await modes.evaluate(el => getComputedStyle(el, '::before').content !== 'none')).toBe(!split);
+      if (split) expect(mode.x).toBeCloseTo(first.x, 0);
+      expect(await row.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+
+      const caret = await input.boundingBox();
+      expect(first.x - caret.x).toBeCloseTo(3.24, 0);
+      await input.fill('s');
+      expect((await input.boundingBox()).x).toBeCloseTo(first.x, 0);
+      await match.click();
+      expect((await match.locator('.ui-text').boundingBox()).x).toBeCloseTo(first.x, 0);
+      await match.click();
+      await input.fill('');
+    }
+  });
+
+  test('typed and tapped filters open below the shortcuts without moving results', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 730 });
+    await page.goto('/search/?mode=pattern&q=needle');
+    await expect(page.locator('#sp-results > li')).toHaveCount(2);
+    await page.evaluate(() => document.fonts.ready);
+    const input = page.locator('#sp-input');
+    const list = page.getByRole('listbox', { name: 'Filter suggestions' });
+    const positions = () => page.evaluate(() =>
+      ['.sp-filter-shortcuts', '#sp-results-bar', '#sp-results'].map(s => document.querySelector(s).getBoundingClientRect().top));
+    const before = await positions();
+    for (const [prefix, other] of [['@', 'tag'], ['#', 'section']]) {
+      await input.fill('needle ');
+      await page.keyboard.insertText(prefix);
+      await expect(list).toBeVisible();
+      const menu = await list.boundingBox();
+      const shortcuts = await page.locator('.sp-filter-shortcuts').boundingBox();
+      expect(menu.y).toBeGreaterThanOrEqual(shortcuts.y + shortcuts.height);
+      expect(menu.y + menu.height).toBeGreaterThan(before[2]);
+      expect(await positions()).toEqual(before);
+      await page.getByRole('button', { name: 'Filter by ' + other }).tap();
+      await expect(list.getByRole('option').first()).toContainText(other === 'tag' ? '#' : '@');
+      expect(await positions()).toEqual(before);
+      await input.press('Escape');
+      await expect(list).toBeHidden();
+      expect(await positions()).toEqual(before);
+    }
+  });
+
+  test('a filtered Pattern prompt has one divider and a short screen keeps options clear of the footer', async ({ page }) => {
+    await page.setViewportSize({ width: 234, height: 350 });
+    await page.goto('/search/?mode=pattern&tags=math');
+    await expect(page.locator('#sp-message')).toContainText('Enter a pattern');
+    await expect(page.locator('.sp-query-controls')).toHaveCSS('border-bottom-width', '1px');
+    await expect(page.locator('#sp-message')).toHaveCSS('border-top-width', '0px');
+    await page.getByRole('button', { name: 'Filter by section' }).tap();
+    const menu = page.getByRole('listbox', { name: 'Filter suggestions' });
+    await expect(menu).toBeInViewport({ ratio: 0.98 });
+    const box = await menu.boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual((await page.locator('.site-footer').boundingBox()).y);
+    await menu.getByRole('option').last().tap();
+    await expect(page.getByRole('button', { name: 'Remove @home' })).toBeVisible();
+  });
 
   test('Pattern keeps the mobile controls in place through an empty search and recovery', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 730 });
@@ -566,7 +761,7 @@ test.describe('phone layout', () => {
     await expect(page.getByRole('button', { name: 'Remove #tools' })).toBeVisible();
     await expect(page.getByRole('listbox', { name: 'Filter suggestions' })).toBeHidden();
     await expect(page.locator('#sp-results > li')).toContainText(note.t);
-    await expect(page).toHaveURL(initial);
+    await expect(page).toHaveURL('/search/?mode=pattern&q=needle&in=notes&tags=tools');
     await page.setViewportSize({ width: 1200, height: 800 });
     await expect(page.getByRole('button', { name: 'Flat', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#sp-facets [data-value="tools"]')).toBeVisible();
@@ -636,25 +831,85 @@ test('palette completion offers the remaining filter for a repeated prefix', asy
   }
 });
 
-test('homepage quick links prefill a command and wait for confirmation', async ({ page }) => {
+test('homepage opens the booking calendar in place and links to feedback and Now', async ({ page, context }) => {
+  await context.route('https://app.cal.com/embed/embed.js', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `
+      const booking = window.Cal.q.find(([action]) => action === 'modal');
+      if (booking?.[1].calLink) {
+        const modal = document.createElement('cal-modal-box');
+        modal.textContent = 'Booking calendar';
+        modal.setAttribute('role', 'dialog');
+        document.body.append(modal);
+      }
+    `,
+  }));
+  await context.route(/^https:\/\/forms\.gle\//, route => route.fulfill({ body: 'test' }));
   await page.goto('/');
-  const palette = page.getByRole('dialog');
-  const field = palette.getByRole('combobox');
-  for (const command of ['/calendar', '/feedback', '/now']) {
-    await page.locator(`.home a[data-palette="${command}"]`).click();
-    await expect(field).toBeFocused();
-    await expect(field).toHaveValue(command);
-    await expect(palette.getByRole('option', { selected: true })).toContainText(command);
-    await expect(page).toHaveURL(new URL('/', page.url()).href);
-    if (command === '/now') {
-      await field.press('Enter');
-      await expect(page).toHaveURL(/\/now\/?$/);
-    } else {
-      await field.press('Escape');
-      await expect(field).toHaveValue('');
-      await field.press('Escape');
-      await expect(palette).toBeHidden();
-    }
+  const homeURL = page.url();
+  const links = page.getByRole('navigation', { name: 'Quick links' });
+  const calendar = links.getByRole('button', { name: '/calendar' });
+  await expect(calendar.locator('svg')).toHaveCount(0);
+  await calendar.focus();
+  await calendar.press('Enter');
+  const booking = page.locator('cal-modal-box');
+  await expect(booking).toBeVisible();
+  await expect(page).toHaveURL(homeURL);
+  expect(context.pages()).toEqual([page]);
+  await booking.evaluate(modal => modal.remove());
+
+  const feedback = links.getByRole('link', { name: /\/feedback/ });
+  const feedbackURL = await feedback.getAttribute('href');
+  expect(new URL(feedbackURL).hostname).toBe('forms.gle');
+  const opened = context.waitForEvent('page');
+  await feedback.locator('svg').click();
+  const tab = await opened;
+  await expect(tab).toHaveURL(feedbackURL);
+  await tab.close();
+
+  const now = links.getByRole('link', { name: '/now' });
+  await expect(now.locator('svg')).toHaveCount(0);
+  await now.click();
+  await expect(page).toHaveURL(/\/now\/$/);
+});
+
+test('homepage calendar stays in place when the embed fails to load', async ({ page, context }) => {
+  await context.route('https://app.cal.com/embed/embed.js', route => route.abort(), { times: 1 });
+  await page.goto('/');
+  const homeURL = page.url();
+  await page.getByRole('button', { name: '/calendar' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Could not load the booking calendar' })).toBeVisible();
+  await expect(page).toHaveURL(homeURL);
+  expect(context.pages()).toEqual([page]);
+});
+
+test('/pdf follows the current article export and is absent without one', async ({ page, context }) => {
+  await context.route('**/*.pdf', route => route.fulfill({ contentType: 'text/plain', body: 'PDF stub' }));
+  const dialog = page.getByRole('dialog');
+  const input = dialog.getByRole('combobox');
+  async function searchPDF(path) {
+    await page.goto(path);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await input.fill('/pdf');
+  }
+  await searchPDF('/');
+  await expect(dialog.getByRole('option')).toHaveCount(0);
+  const article = '/blog/localizing-factual-recall/';
+  for (const url of [article + 'article.pdf', 'https://example.org/custom.pdf']) {
+    await page.route('**' + article, async route => {
+      const response = await route.fetch();
+      const html = (await response.text()).replace(/<span class="pdf-link">.*?<\/a>\s*<\/span>/s, '');
+      const link = '<span class="pdf-link"><a target="_blank" href="' + url + '">PDF</a></span>';
+      await route.fulfill({ response, body: html.replace('</h1>', '</h1>' + link) });
+    }, { times: 1 });
+    await searchPDF(article);
+    await expect(dialog.getByRole('option')).toContainText('PDF');
+    const opened = context.waitForEvent('page');
+    await input.press('Enter');
+    const tab = await opened;
+    await expect(tab).toHaveURL(new URL(url, page.url()).href);
+    await tab.close();
+    await expect(page).toHaveURL(new URL(article, page.url()).href);
   }
 });
 
@@ -701,3 +956,204 @@ test('a partial Elsewhere prefix opens with Enter and still completes with Tab',
   await expect(palette.getByText('Elsewhere', { exact: true })).toBeVisible();
   await expect(palette.getByRole('option').filter({ hasText: 'Open my GitHub' })).toBeVisible();
 });
+
+test('filtered blank Pattern explains how to start and recovers after typing', async ({ page }) => {
+  await page.goto('/search/?mode=pattern&tags=tools');
+  const field = page.locator('#sp-input');
+  const message = page.locator('#sp-message');
+  await field.fill('   ');
+  await expect(message).toContainText('Enter a pattern');
+  await field.fill('needle');
+  await expect(message).toBeHidden();
+  await expect(page.locator('#sp-results > li')).toHaveCount(1);
+  await field.fill('xyz');
+  await expect(message).toHaveText('No results.');
+});
+
+test('literal title fallback links once to the page and respects filters and case', async ({ page }) => {
+  await page.goto('/search/?mode=pattern&q=atlas');
+  const links = page.locator('#sp-results .sp-item-link');
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveAttribute('href', '/blog/atlas/');
+  await expect(links.locator('mark')).toHaveText('Atlas');
+  await page.goto('/search/?mode=pattern&q=atlas&case=1');
+  await expect(page.locator('#sp-message')).toHaveText('No results.');
+  await page.goto('/search/?mode=pattern&q=Atlas&tags=tools');
+  await expect(page.locator('#sp-message')).toHaveText('No results.');
+});
+
+test('Back restores edited search and preserves unrelated URL parameters', async ({ page }) => {
+  await page.goto('/search/?mode=pattern&q=needle&ref=reading');
+  await page.locator('#sp-input').fill('beacon');
+  await page.locator('#sp-facet-tag-tools').click();
+  await page.getByRole('button', { name: 'Date', exact: true }).click();
+  await expect(page.locator('#sp-results .sp-item-link')).toHaveCount(1);
+  await page.route('**/notes/field/', route => route.fulfill({ contentType: 'text/html', body: '<p>Note</p>' }));
+  await page.locator('#sp-results .sp-item-link').click();
+  await page.waitForURL('**/notes/field/');
+  await page.goBack();
+  await expect(page.locator('#sp-input')).toHaveValue('beacon');
+  await expect(page.getByRole('button', { name: 'Remove #tools' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Date', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
+    mode: 'pattern', q: 'beacon', ref: 'reading', tags: 'tools', sort: 'newest',
+  });
+});
+
+test('a low cloud score keeps the palette keyword hit and changing the query drops it', async ({ page }) => {
+  await page.route('**/api/rerank', route => route.fulfill({ json: { scores: [0] } }));
+  await page.goto('/search/?mode=semantic');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const input = dialog.getByRole('combobox');
+  await input.fill('beacon');
+  await expect(dialog.getByText('No strong semantic matches. Showing keyword matches.')).toBeVisible();
+  await expect(dialog.locator('.kbar-title')).toContainText(note.t);
+  await input.fill('zzzzzzzzzzz');
+  await expect(dialog.getByText('Semantic search is unavailable. No keyword matches.')).toBeVisible();
+  await expect(dialog.locator('.kbar-title')).toHaveCount(0);
+});
+
+test('a rejected concept retains relevant local suggestions without a literal match', async ({ page }) => {
+  const entry = { ...note, o: 'A lantern.', v: Buffer.from([127, 0]).toString('base64') };
+  await page.route('**/search/index.json', route => route.fulfill({
+    json: { dims: 2, calib: { lo: 0, hi: 1 }, entries: [entry] },
+  }));
+  await page.context().route('**/search/vocab.json', route => route.fulfill({
+    json: { meta: { rows: 2, dims: 2 }, vocab: { beacon: 1 }, unkId: 0 },
+  }));
+  const weights = Buffer.from([0, 0, 127, 0, 0, 0, 128, 63, 0, 0, 128, 63]);
+  await page.context().route('**/search/m2v.bin', route => route.fulfill({ body: weights }));
+  await page.route('**/api/rerank', route => route.fulfill({ json: { scores: [0] } }));
+  await page.goto('/search/?mode=semantic&q=beacon');
+  await expect(page.locator('#sp-message')).toHaveText('Possibly related results.');
+  await expect(page.locator('#sp-results .sp-item-link')).toContainText(note.t);
+});
+
+test('a related result cannot displace an exact title, even with a stronger score', async ({ page }) => {
+  const direct = { ...blog, t: 'Formatting', u: '/blog/formatting/', v: Buffer.from([0, 127]).toString('base64') };
+  const related = { ...note, t: 'Page layout', o: 'Margins and columns.', v: Buffer.from([127, 0]).toString('base64') };
+  await page.route('**/search/index.json', route => route.fulfill({
+    json: { dims: 2, calib: { lo: 0, hi: 1 }, entries: [direct, related] },
+  }));
+  await page.context().route('**/search/vocab.json', route => route.fulfill({
+    json: { meta: { rows: 2, dims: 2 }, vocab: { formatting: 1 }, unkId: 0 },
+  }));
+  const weights = Buffer.from([0, 0, 127, 0, 0, 0, 128, 63, 0, 0, 128, 63]);
+  await page.context().route('**/search/m2v.bin', route => route.fulfill({ body: weights }));
+  let score;
+  await page.route('**/api/rerank', route => {
+    const { docs } = route.request().postDataJSON();
+    return route.fulfill({ json: { scores: docs.map(doc => doc.startsWith(related.t) ? score : 0) } });
+  });
+  for (score of [0.0121, 0.81]) {
+    await page.goto('/search/?mode=semantic&q=formatting');
+    const rows = page.locator('#sp-results .kbar-title');
+    await expect(rows).toHaveText([direct.t, related.t]);
+    await expect(page.locator('#sp-results .search-result-score')).toHaveText([score < 0.1 ? '1% match' : '81% match']);
+    if (score < 0.1) await expect(page.locator('#sp-message')).toContainText('keyword matches and possibly related results');
+    else await expect(page.locator('#sp-message')).toBeHidden();
+    await page.locator('#sp-facet-tag-tools').click();
+    await expect(rows).toHaveText([related.t]);
+  }
+});
+
+test('phone search settles once on timeout and ignores late scores', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 730 });
+  const cloud = Promise.withResolvers();
+  await page.route('**/api/rerank', async route => {
+    const { docs } = route.request().postDataJSON();
+    await cloud.promise;
+    await route.fulfill({ json: { scores: docs.map(() => 0.9) } });
+  });
+  await page.goto('/search/?mode=semantic');
+  await page.evaluate(() => document.fonts.ready);
+  const rows = page.locator('#sp-results > li');
+  await expect(rows).toHaveCount(2);
+  const initial = await searchControlPositions(page);
+  const request = page.waitForRequest('**/api/rerank');
+  await page.locator('#sp-input').fill('beacon');
+  await request;
+  await expect(rows).toHaveCount(0);
+  await expect(page.locator('#sp-message')).toContainText('Searching');
+  expect(await searchControlPositions(page)).toEqual(initial);
+  await expect(page.locator('#sp-message')).toHaveText('Semantic search timed out. Showing keyword matches. Retry');
+  await expect(rows).toHaveCount(1);
+  expect(await searchControlPositions(page)).toEqual(initial);
+  const link = rows.locator('a');
+  await link.focus();
+  const position = await link.boundingBox();
+  cloud.resolve();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(link).toBeFocused();
+  expect(await link.boundingBox()).toEqual(position);
+  await expect(page.locator('#sp-message')).toContainText('timed out');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('an unavailable service explains the keyword fallback and a new query clears it', async ({ page }) => {
+  await page.route('**/api/rerank', route => route.fulfill({ status: 503 }));
+  await page.goto('/search/?mode=semantic&q=beacon');
+  await expect(page.locator('#sp-message')).toHaveText('Semantic search is unavailable. Showing keyword matches.');
+  await expect(page.locator('#sp-results .kbar-title')).toHaveText([note.t]);
+  await expect(page.locator('#sp-results .search-result-score')).toHaveCount(0);
+  await page.locator('#sp-input').fill('zzzzz');
+  await expect(page.locator('#sp-message')).toHaveText('Semantic search is unavailable. No keyword matches.');
+  await expect(page.locator('#sp-results > li')).toHaveCount(0);
+  await page.locator('#sp-input').clear();
+  await expect(page.locator('#sp-message')).toBeHidden();
+  await expect(page.locator('#sp-results > li')).toHaveCount(2);
+});
+
+for (const surface of ['page', 'palette']) {
+  test('Retry keeps keyword matches in place and can complete a slower search on the ' + surface, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    const slow = Promise.withResolvers();
+    const second = Promise.withResolvers();
+    const queries = [];
+    await page.route('**/api/rerank', async route => {
+      const { q, docs } = route.request().postDataJSON();
+      queries.push(q);
+      await (queries.length === 1 ? slow : second).promise;
+      await route.fulfill({ json: { scores: docs.map(() => 0.88) } });
+    });
+    await page.goto('/search/?mode=semantic&tags=tools');
+    const palette = surface === 'palette';
+    if (palette) await page.locator('.nav-search').click();
+    const root = palette ? page.getByRole('dialog') : page.locator('#search-page');
+    const input = root.locator(palette ? '.kbar-input' : '#sp-input');
+    const message = root.locator('.search-message');
+    const retry = root.getByRole('button', { name: 'Retry' });
+    const title = root.locator('.kbar-title');
+    try {
+      await input.fill('beacon');
+      await expect(retry).toBeVisible();
+      await expect(root.locator('.search-result-score')).toHaveCount(0);
+      await expect(retry.locator('.text-link')).toHaveCSS('border-bottom-width', '1px');
+      await expect(title).toHaveText([note.t]);
+      const before = await title.boundingBox();
+      await retry.focus();
+      await retry.press('Enter');
+      await expect(message).toContainText('Retrying semantic search');
+      await expect(retry).toHaveCount(0);
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue('beacon');
+      await expect(title).toHaveText([note.t]);
+      expect(await title.boundingBox()).toEqual(before);
+      await expect.poll(() => queries).toEqual(['beacon', 'beacon']);
+      // The longer manual budget must outlast the initial 1.25 seconds.
+      await page.waitForTimeout(1350);
+      await expect(message).toContainText('Retrying semantic search');
+      second.resolve();
+      await expect(message).toBeHidden();
+      await expect(title).toHaveText([note.t]);
+      await expect(root.locator('.search-result-score')).toHaveText('88% match');
+      await expect(root.locator('.search-result-score')).toHaveAttribute('title', 'Estimated relevance to your query.');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      if (!palette) await expect(page.locator('#sp-chips')).toHaveText(/#tools/);
+    } finally {
+      slow.resolve();
+      second.resolve();
+    }
+  });
+}

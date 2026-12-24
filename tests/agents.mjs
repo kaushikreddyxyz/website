@@ -17,6 +17,10 @@ import { portableMarkdown } from '../src/lib/portable-markdown.mjs';
 import { serveDocument } from '../src/lib/markdown-response.mjs';
 
 const site = 'https://preview.example.org';
+const customBibtex = [
+  '@article{coast2022,', '  title = {{Coastal "A" \\& B}},',
+  '  author = {Zoë Quillstone},', '  year = {2022},', '  doi = {10.0000/sample}', '}',
+].join('\n');
 const allow = { limit: async () => ({ success: true }) };
 const testEnv = { SITE_ORIGIN: site, MCP_LIMIT: allow, FEEDBACK_LIMIT: allow };
 const root = await mkdtemp(join(tmpdir(), 'astro-agent-test-'));
@@ -71,6 +75,8 @@ before(async () => {
   }
   await writeFile(join(root, 'src/content/blog/voyage.md'), [
     '---', 'title: "Voyage & currents [revisited]"', 'pubDate: 2026-02-01',
+    'bibtex: |', ...customBibtex.split('\n').map(line => '  ' + line),
+    'alsoOn:', '  - {kind: arxiv, url: "https://arxiv.org/abs/2503.12345"}',
     'tags: ["Tide-Pools", "Demo"]', '---', '## Field notes', 'Coastal survey.[^1][^chart]',
     '', 'Depth $\\ell$ metres.', '', '$$', 'a < b + \\alpha', '$$',
     '', '[^1]: ' + 'An observation. '.repeat(120) + ' Bathymetry',
@@ -90,15 +96,18 @@ before(async () => {
   await writeFile(join(research, 'byline-fixture.md'), [
     '---', 'title: Sectioned paper', 'pubDate: 2026-01-02',
     'scholarly: true', 'pdf: /research/byline-fixture/paper.pdf',
-    'authors: ["First Author", "Zoë Quillstone"]',
+    'credits:', '  authors:',
+    '    - name: First Author', '      equal: true', '      affiliations: [University, Shared Institute]',
+    '    - name: Zoë Quillstone', '      equal: true', '      affiliations: [Shared Institute]',
+    '  notes: Research supported by the institute.',
     'description: A study of amberlight calibration.',
     'code: https://example.org/code',
     'alsoOn:', '  - {kind: github, url: "https://github.com/example/mirror"}',
-    '  - {kind: arxiv, url: "https://arxiv.org/abs/1234.56789"}',
+    '  - {kind: arxiv, url: "https://arxiv.org/pdf/2501.56789v2.pdf?ref=source"}',
     '---', '## Setup', 'Opening passage.', '## Results', 'The second passage.',
   ].join('\n'));
   await writeFile(join(research, 'github-fixture.md'), [
-    '---', 'title: Code fallback', 'pubDate: 2026-01-03',
+    '---', 'title: Code fallback', 'pubDate: 2026-01-03', 'authors: ["Metadata Author"]',
     'alsoOn:', '  - {kind: github, url: "https://github.com/example/fallback"}',
     '---', 'A paper with a repository.',
   ].join('\n'));
@@ -210,19 +219,27 @@ test('standalone and nested pages use the build origin and the same citation on 
   assert.equal(nested.url, site + '/notes/nested/fixture/');
   assert((await assets(nested.raw_url).then(r => r.text())).includes(site + '/notes/nested/another/'));
   const bib = await assets(nested.citation_url).then(r => r.text());
+  assert(bib.includes('author = {Kaushik Reddy}'));
+  assert(bib.includes('url = {' + nested.url + '}'));
   assert(bib.includes('A \\& B\\_1: 50\\%'));
   assert(bib.includes('notes:nested:fixture,'));
   for (const doc of posts) {
+    assert(!('bibtex' in doc));
     const html = await read(new URL(doc.url).pathname + 'index.html');
     const head = parse(html).childNodes.find(n => n.tagName === 'html').childNodes.find(n => n.tagName === 'head');
     const tags = head.childNodes.map(n => Object.fromEntries((n.attrs ?? []).map(a => [a.name, a.value])));
     assert.equal(tags.find(t => t.rel === 'canonical').href, doc.url);
     assert.equal(tags.find(t => t.type === 'text/markdown').href, new URL(doc.raw_url).pathname);
-    if (doc.collection !== 'pages') {
-      const menu = html.match(/<details class="article-exports"[^>]*>([\s\S]*?)<\/details>/)?.[1];
-      const link = menu?.match(/<a ([^>]+)>Download Markdown<\/a>/)?.[1];
-      assert(link?.includes('href="' + new URL(doc.raw_url).pathname + '"'), doc.url);
-      assert.match(link, /\bdownload\b/);
+    if (doc.collection !== 'pages' || doc.slug === 'agents') {
+      const actions = html.match(/<div class="post-actions"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+      const link = actions?.match(/<a ([^>]*type="text\/plain"[^>]*)>/)?.[1];
+      const viewPath = '/markdown/' + doc.collection + '/' + doc.slug + '.txt';
+      assert(link?.includes('href="' + viewPath + '"'), doc.url);
+      assert.equal(await read(viewPath), await assets(doc.raw_url).then(r => r.text()));
+      assert.match(link, /target="_blank"/);
+      assert.match(actions, /data-copy-bibtex/);
+      assert.doesNotMatch(actions, /\bdownload\b|citation\.bib|<details/);
+      if (doc.collection !== 'pages') assert.match(actions, /type="application\/pdf"[^>]*target="_blank"/);
     }
     assert.equal(tags.find(t => t.name === 'bibtex').content, await assets(doc.citation_url).then(r => r.text()));
     assert.equal(tags.find(t => t.name === 'citation_pdf_url')?.content, doc.scholarly ? doc.pdf_url : undefined);
@@ -234,15 +251,43 @@ test('standalone and nested pages use the build origin and the same citation on 
   assert((await read('rss.xml')).includes('nestedprobe'));
 });
 
+test('citation overrides win and generated citations use the original publication date and source', async () => {
+  assert.equal(await read('blog/voyage/citation.bib'), customBibtex);
+  const paper = await read('research/byline-fixture/citation.bib');
+  assert(paper.includes('author = {First Author and Zoë Quillstone}'));
+  assert(paper.includes('year = {2026}'));
+  assert(paper.includes('date = {2026-01-02}'));
+  assert(paper.includes('eprint = {2501.56789v2}'));
+  assert(paper.includes('archivePrefix = {arXiv}'));
+  assert(paper.includes('url = {https://arxiv.org/abs/2501.56789v2}'));
+  const fallback = await read('research/github-fixture/citation.bib');
+  assert(fallback.includes('author = {Metadata Author}'));
+  assert(fallback.includes('url = {' + site + '/research/github-fixture/}'));
+});
+
 test('authors and descriptions return a single article with its code and mirrors', async () => {
   const { posts } = await json('catalog.json');
   const paper = posts.find(d => d.slug === 'byline-fixture');
   assert.equal(paper.scholarly, true);
+  assert.deepEqual(paper.authors, ['First Author', 'Zoë Quillstone']);
+  const article = await read('research/byline-fixture/index.html');
+  const block = article.match(/<section class="paper-byline"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert(block && article.indexOf(block) > article.indexOf('The second passage.'));
+  assert(article.indexOf(block) < article.indexOf('class="post-crossposts"'));
+  assert(!block.includes('<details'));
+  assert.equal(block.match(/Shared Institute/g)?.length, 1);
+  assert(block.includes('First Author<sup>1,2*</sup>,'));
+  assert(block.includes('Zoë Quillstone<sup>2*</sup>'));
+  assert(block.includes('First Author and Zoë Quillstone contributed equally.'));
+  assert(block.includes('Research supported by the institute.'));
+  const plain = await read('research/github-fixture/index.html');
+  assert(!plain.includes('class="paper-byline"'));
+  assert(plain.includes('name="author" content="Metadata Author"'));
   assert.equal(paper.pdf_url, paper.url + 'paper.pdf');
   assert.equal(paper.code_url, 'https://example.org/code');
   assert.deepEqual(paper.mirrors, [
     { kind: 'github', url: 'https://github.com/example/mirror' },
-    { kind: 'arxiv', url: 'https://arxiv.org/abs/1234.56789' },
+    { kind: 'arxiv', url: 'https://arxiv.org/pdf/2501.56789v2.pdf?ref=source' },
   ]);
   assert.equal(posts.find(d => d.slug === 'github-fixture').code_url, 'https://github.com/example/fallback');
   assert.deepEqual(posts.find(d => d.slug === 'home').mirrors, []);
@@ -669,7 +714,7 @@ test('a second build drops the final post in a collection and its last tags', as
   for (const path of ['search/index.json', 'agents/index.html', 'llms.txt', 'llms-full.txt', 'rss.xml', 'sitemap.xml']) {
     assert.doesNotMatch(await read(path), /tide-pools|voyage|bathymetry/i, path);
   }
-  for (const path of ['blog/voyage/index.html', 'raw/blog/voyage.md', 'tags/tide-pools/index.html']) {
+  for (const path of ['blog/voyage/index.html', 'raw/blog/voyage.md', 'markdown/blog/voyage.txt', 'tags/tide-pools/index.html']) {
     await assert.rejects(read(path), { code: 'ENOENT' });
   }
   assert.deepEqual((await get('/api/search.json?q=Bathymetry')).results, []);
@@ -699,7 +744,7 @@ test('permanent guide and discovery still work after replacing all writing', asy
   assert((await get('/api/search.json?q=WebMCP&mode=exact')).results.some(hit =>
     hit.url === site + '/agents/#mcp'));
   const home = await read('index.html');
-  assert.match(home, /<span data-nosnippet[^>]*><a href="\/agents\/">AI Agent Guide<\/a><\/span>/);
+  assert.match(home, /<span data-nosnippet[^>]*>\s*<a [^>]*href="\/agents\/"[^>]*>\s*<span[^>]*>AI Agent Guide<\/span>\s*<\/a>\s*<\/span>/);
   for (const match of md.matchAll(/\]\(<(https?:\/\/[^>]+)>\)/g)) {
     const link = new URL(match[1]);
     if (link.origin !== site) continue;

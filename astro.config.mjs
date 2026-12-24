@@ -1,4 +1,5 @@
 import { defineConfig } from "astro/config";
+import { SKIP, visit } from "unist-util-visit";
 import rehypeKatex from "rehype-katex";
 import rehypeRaw from "rehype-raw";
 import rehypeContentImages from "./scripts/rehype-content-images.mjs";
@@ -48,6 +49,37 @@ function remarkEmDash() {
   return (tree) => walk(tree);
 }
 
+// Keep native selection inside each line of ordinary prose. Leave rich
+// content such as equations, footnotes and figures to its own layout.
+function rehypeProseLines() {
+  const isProseInline = node => node.type === "text" ||
+    // An empty copy marker adds a button after rendering. The surrounding
+    // text still needs the same selection bounds as any other paragraph.
+    (node.tagName === "span" && node.properties?.dataCopy !== undefined && !node.children.length) ||
+    (["a", "em", "strong", "b", "i"].includes(node.tagName) && node.children.every(isProseInline));
+  const span = (className, children) => ({
+    type: "element", tagName: "span", properties: { className: [className] }, children,
+  });
+  // A link paints its own hover and underline. Give adjacent text a separate
+  // inline box so its selection can end just above that underline.
+  function wrapPlainText(node) {
+    if (node.type === "text") return span("prose-words", [node]);
+    if (node.tagName !== "a") node.children = node.children.map(wrapPlainText);
+    return node;
+  }
+  const hasLink = node => node.tagName === "a" || node.children?.some(hasLink);
+  // Apply the same treatment inside quotes, notes and nested Markdown.
+  // A complex paragraph keeps the browser's own selection bounds.
+  return tree => visit(tree, "element", node => {
+    if (["pre", "code", "svg", "math", "script", "style"].includes(node.tagName)) return SKIP;
+    if (node.tagName !== "p" && !(/^h[1-6]$/.test(node.tagName) && hasLink(node))) return;
+    if (node.children.every(isProseInline)) {
+      node.children = [span("prose-text", node.children.map(wrapPlainText))];
+    }
+    return SKIP;
+  });
+}
+
 export default defineConfig({
   // Keep the content store local even when a test build shares node_modules.
   cacheDir: "./.astro/cache",
@@ -67,7 +99,7 @@ export default defineConfig({
     smartypants: true,
     remarkPlugins: [remarkGfm, remarkMath, remarkEmDash, remarkPlainEmails],
     // Parse authored HTML figures too, so their images get the same defaults as Markdown images.
-    rehypePlugins: [rehypeKatex, rehypeRaw, rehypeContentImages, rehypeFootnotes, rehypeTableCells],
+    rehypePlugins: [rehypeKatex, rehypeRaw, rehypeContentImages, rehypeFootnotes, rehypeTableCells, rehypeProseLines],
     syntaxHighlight: "shiki",
     shikiConfig: {
       themes: {

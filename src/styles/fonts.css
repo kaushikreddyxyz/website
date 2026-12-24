@@ -8,12 +8,39 @@
   font-display: swap;
 }
 
+/* Same outlines and advances as the UI face. The original 78% ascent and
+   24% descent leave slashes, capital accents and some descenders outside
+   the native selection. Use the taller metrics for on-screen reading. */
+@font-face {
+  font-family: "PP Fragment Sans Prose";
+  src: url("/fonts/PPFragment-SansVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  ascent-override: 110%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+
 @font-face {
   font-family: "PP Fragment Glare";
   src: url("/fonts/PPFragment-GlareVariable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+}
+
+/* Glare shares Sans's vertical metrics. Only linked headings and reading
+   text need the taller box. Keep unlinked display text in the original face. */
+@font-face {
+  font-family: "PP Fragment Glare Prose";
+  src: url("/fonts/PPFragment-GlareVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  ascent-override: 110%;
+  descent-override: 28%;
+  line-gap-override: 0%;
 }
 
 @font-face {

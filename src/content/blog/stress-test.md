@@ -2,6 +2,32 @@
 title: "Formatting & Layout Stress Test"
 description: "Exercises every rendering feature: math, code, sidenotes, tables, and dense typography."
 pubDate: 2026-01-15
+credits:
+  authors:
+    - name: Alex Chen
+      equal: A
+      affiliations: [Example University, Center for Language Models]
+    - name: Maya Patel
+      equal: A
+      affiliations: [Example University]
+    - name: Sam Rivera
+      equal: A
+      affiliations: [Center for Language Models, Institute for Applied AI]
+    - name: Nora Kim
+      equal: B
+      affiliations: [Institute for Applied AI]
+    - name: Eli Morgan
+      equal: B
+      affiliations: [Example University, Computational Science Lab]
+    - name: Amina Hassan
+      affiliations: [Computational Science Lab]
+    - name: Leo Silva
+      affiliations: [Digital Typography Group]
+    - name: Iris Wang
+      affiliations: [Digital Typography Group, Example University]
+  notes: |
+    Alex, Maya, and Sam designed the study and wrote the first draft. Nora and Eli analyzed the results. Amina checked the calculations, Leo prepared the figures, and Iris edited the manuscript.
+    These names, affiliations, and contributions are fictional examples for the layout test.
 tags:
   - demo
   - math

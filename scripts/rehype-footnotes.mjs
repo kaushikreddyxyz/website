@@ -11,7 +11,6 @@ export default function rehypeFootnotes() {
     const section = tree.children.find(node => node.type === 'element' && node.properties.dataFootnotes != null);
     const list = section?.children.find(node => node.tagName === 'ol');
     if (!list) return;
-    list.properties.role = 'list';
 
     const sources = new Map();
     const firstMarkers = new Map();
@@ -92,9 +91,14 @@ export default function rehypeFootnotes() {
         href: '#' + marker,
         dataFootnoteBackref: '',
         ariaLabel: `Return to reference ${number}`,
+        title: `Return to reference ${number}`,
       }, [element('span', { className: ['ui-text'] }, [text(number)])]);
-      items.push(element('li', { ...original.properties, id }, [back, body]));
+      items.push(element('div', { ...original.properties, id, role: 'listitem' }, [back, body]));
     }
+    // The return link already contains the number. Keep list semantics without
+    // adding an automatic second marker in readers that strip site styles.
+    list.tagName = 'div';
+    list.properties.role = 'list';
     list.children = items;
   };
 }

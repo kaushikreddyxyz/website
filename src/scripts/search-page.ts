@@ -1,4 +1,4 @@
-import { index, loadIndex, modelState, onSearchUpdate } from '../lib/search-engine';
+import { index, loadIndex, onSearchUpdate } from '../lib/search-engine';
 import type { SearchMode } from '../lib/search-matching';
 import {
   compactSearchUI, filterValues, grepOpts, modeBarHTML, searchMode, setMode,
@@ -7,7 +7,7 @@ import {
 import { initPageFilters } from './search-page-filters';
 import { renderPageHits, resultLength, searchPageResults } from './search-page-results';
 import { PatternSearch } from './pattern-search';
-import { indexMessage, modelProgressMessage, NO_RESULTS, pageUnitHTML, setSearchMessage, type SearchMessage } from './search-presentation';
+import { indexMessage, NO_RESULTS, pageUnitHTML, setSearchMessage, type SearchMessage } from './search-presentation';
 import { findSortOrder, sortRows, wireSortControls } from './sort-controls';
 
 const RESULTS_PER_PAGE = 100;
@@ -79,12 +79,10 @@ export function initSearchPage() {
   spInput.value = params.get('q') || '';
   let sortOrder = findSortOrder(params.get('sort'));
   let pageResultsMessage: SearchMessage | null = null;
-  const paintPageMessage = () => {
-    setSearchMessage(spMessage, pageResultsMessage ?? modelProgressMessage());
-  };
   const showResultsMessage = (message: SearchMessage | null) => {
     pageResultsMessage = message;
-    paintPageMessage();
+    setSearchMessage(spMessage, message);
+    spResults.setAttribute('aria-busy', String(message?.kind === 'loading'));
   };
 
   let paginationHTML = '';
@@ -95,7 +93,7 @@ export function initSearchPage() {
     const html = numbers.map((page, i) => {
       const gap = i > 0 && page - numbers[i - 1] > 1 ? '<span class="ui-text" aria-hidden="true">…</span>' : '';
       const label = page === 1 ? 'First result page' : page === total ? 'Last result page' : `Result page ${page}`;
-      return `${gap}<button type="button" class="kbar-mode" data-page="${page}" aria-label="${label}"${page === resultPage ? ' aria-current="page"' : ''}><span class="ui-text">${page}</span></button>`;
+      return `${gap}<button type="button" class="kbar-mode menu-choice" data-page="${page}" aria-label="${label}"${page === resultPage ? ' aria-current="page"' : ''}><span class="ui-text">${page}</span></button>`;
     }).join('');
     if (html !== paginationHTML) {
       spPagination.innerHTML = html;
@@ -143,6 +141,28 @@ export function initSearchPage() {
     }
   };
 
+  // Replace the current history entry so Back from an article restores the
+  // latest search without creating one history entry per keystroke.
+  function syncAddress(text: string, scopes: string[], tags: string[]) {
+    const url = new URL(location.href);
+    const set = (key: string, value?: string) => {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    };
+    set('q', text);
+    set('in', scopes.join(','));
+    set('tags', tags.join(','));
+    set('mode', searchMode === 'grep' ? 'pattern' : 'semantic');
+    for (const [key, enabled] of Object.entries(grepOpts)) {
+      set(key, searchMode === 'grep' && enabled ? '1' : undefined);
+    }
+    const grouped = groupedByMode[searchMode];
+    set('view', grouped === (searchMode === 'smart') ? undefined : grouped ? 'grouped' : 'flat');
+    set('sort', sortOrder?.key);
+    set('page', resultPage > 1 ? String(resultPage) : undefined);
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }
+
   const paint = () => {
     if (!index) {
       showResultsMessage(indexMessage());
@@ -173,6 +193,7 @@ export function initSearchPage() {
       length: resultLength(entry, grouped),
     }));
     const shown = resultSlice(sorted, grouped ? 'page' : 'result');
+    if (!completingFilter) syncAddress(text, scopes, tags);
     spResults.innerHTML = renderPageHits(shown, results.regexes, text, grouped, expandedExcerpts);
     // Place the count before the first populated frame can wrap the toolbar.
     if (toolbarWasHidden) placeResultCount();
@@ -217,14 +238,8 @@ export function initSearchPage() {
     measureResultCount();
     placeResultCount();
   });
-  onSearchUpdate((event) => {
-    if (event.kind !== 'model') {
-      if (event.surface === 'page') paint();
-    } else if (modelState === 'ready' || modelState === 'failed') {
-      paint();
-    } else {
-      paintPageMessage();
-    }
+  onSearchUpdate(({ surface }) => {
+    if (surface === 'page' && searchMode === 'smart') paint();
   });
   filters.updateSearchLayout();
   void loadIndex().then(() => {

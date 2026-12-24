@@ -28,8 +28,8 @@ const tags = [...pagesPerTag].sort(([a, first], [b, second]) =>
       {
         tags.map(([tag, pages]) => (
           <li>
-            <a class="tag-cloud-item" href={`/tags/${encodeURIComponent(tag)}/`}>
-              <span>#{tag}</span>
+            <a class="tag-cloud-item link-target" href={`/tags/${encodeURIComponent(tag)}/`}>
+              <span class="ui-text"><span class="text-link">#{tag}</span></span>
               <span class="item-count"><span aria-hidden="true">{pages}</span><span class="visually-hidden">{formatPageCount(pages)}</span></span>
             </a>
           </li>

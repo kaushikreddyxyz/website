@@ -12,7 +12,7 @@ If you want to look something up, I’d start with the links below. They work in
 
 Here’s [what I’m up to now](/now/). I also keep a [Markdown copy](/raw/pages/now.md) and a [BibTeX citation](/now/citation.bib) for that page.
 
-When I want to paste a page into a chat, I use **Export** at the top of the article. I’ve also added two shortcuts to the search box: `/md` and `/cite`. If you’re making an HTTP request, send `Accept: text/markdown` to the page URL to get Markdown directly.
+I use **PDF** and **Markdown** at the top of an article to open the paper or its source in a new tab. **Citation** copies the BibTeX entry. The search shortcuts are `/pdf`, `/md` and `/cite`. If you’re making an HTTP request, send `Accept: text/markdown` to the page URL to get Markdown directly.
 
 ## Find a page
 
@@ -28,7 +28,7 @@ Here are a few searches you can try:
 If you’re quoting me, I’d appreciate a link to the exact section. That’s the `url` in each search result. I also include `canonical_url` for the whole page, `raw_url` for Markdown and `citation_url` for BibTeX.
 
 <details>
-<summary>Search options</summary>
+<summary><svg aria-hidden="true" width="1em" height="1em"><use href="/icons/navigation.svg#chevron-right"></use></svg>Search options</summary>
 
 * **Filter:** Set `collection` to `blog`, `notes`, `research` or `pages`. For `tag`, use a tag from the catalog.
 * **Order:** I list new posts first and rank searches by relevance. Search shows up to eight results by default. Both endpoints accept `sort=newest`, `sort=oldest` or `sort=title`. Set `limit` from 1 to 100.
@@ -48,7 +48,7 @@ I set this up mostly for myself and my coding agents. If you’ve ever wanted to
 I use Streamable HTTP. You don’t need to sign in. If your browser supports WebMCP, you can skip the setup. I’ve made the same tools available right here.
 
 <details>
-<summary>Set up a client</summary>
+<summary><svg aria-hidden="true" width="1em" height="1em"><use href="/icons/navigation.svg#chevron-right"></use></svg>Set up a client</summary>
 
 In Claude, paste the server URL into a custom connector. For the clients below, merge the entry into your existing settings.
 

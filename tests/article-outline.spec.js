@@ -81,7 +81,7 @@ test('outline availability is fixed in the HTML, independent of old reader prefe
   }
 });
 
-test('the title divider tracks the article while its outline is closed or open', async ({ page }) => {
+test('mobile progress moves from the section title to the bottom of the open outline', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto('/blog/localizing-factual-recall/');
   const nav = page.locator('.article-outline');
@@ -103,6 +103,8 @@ test('the title divider tracks the article while its outline is closed or open',
   expect(await value()).toBeLessThan(100);
   const headerBox = await summary.boundingBox();
   const lineBox = await progress.boundingBox();
+  expect(lineBox.height).toBe(3);
+  await expect(progress).toHaveCSS('background-color', 'rgb(231, 231, 231)');
   const trackHeight = await summary.evaluate(el => parseFloat(getComputedStyle(el).borderBottomWidth));
   const trackCenter = headerBox.y + headerBox.height - trackHeight / 2;
   expect(Math.abs(trackCenter - (lineBox.y + lineBox.height / 2))).toBeLessThan(0.1);
@@ -110,6 +112,8 @@ test('the title divider tracks the article while its outline is closed or open',
   await expect(label).toHaveText('Background: Transformer MLP Layers as Key-Value Memories');
   expect(await label.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   await expect(label).toHaveCSS('mask-image', /linear-gradient/);
+  const readingPosition = await page.evaluate(() => scrollY);
+  const percent = await value();
   await summary.click();
   await expect(nav.locator('details')).toHaveAttribute('open', '');
   await expect(label).toHaveText(await title.innerText());
@@ -117,6 +121,25 @@ test('the title divider tracks the article while its outline is closed or open',
   expect((await summary.boundingBox()).height).toBeGreaterThan(headerBox.height);
   expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await expect(progress).toBeVisible();
+  const list = nav.locator('.outline-scroll');
+  const listBox = await list.boundingBox();
+  const expandedLine = await progress.boundingBox();
+  const panel = await nav.locator('details').boundingBox();
+  expect(panel.y + panel.height).toBeCloseTo(expandedLine.y, 1);
+  expect(listBox.x).toBeCloseTo(expandedLine.x, 1);
+  expect(listBox.width).toBeCloseTo(expandedLine.width, 1);
+  expect(expandedLine.y).toBeCloseTo(listBox.y + listBox.height, 1);
+  expect(expandedLine.height).toBe(lineBox.height);
+  await expect(list).toHaveCSS('box-shadow', 'none');
+  await expect(summary).toHaveCSS('border-bottom', '1px solid rgb(231, 231, 231)');
+  expect(await value()).toBeCloseTo(percent, 3);
+  expect(await page.evaluate(() => scrollY)).toBe(readingPosition);
+  await summary.click();
+  await expect(label).toHaveText('Background: Transformer MLP Layers as Key-Value Memories');
+  await expect.poll(() => progress.boundingBox()).toEqual(lineBox);
+  expect(await value()).toBeCloseTo(percent, 3);
+  expect(await page.evaluate(() => scrollY)).toBe(readingPosition);
+  await summary.click();
   await nav.locator('a[href="#causal-tracing"]').click();
   await expect(label).toHaveText('Causal Tracing');
   await page.locator('#evaluation').evaluate(el => el.scrollIntoView());
@@ -178,6 +201,33 @@ test('a deep link opens its branch and a reader can explore another branch', asy
   await expect(current).toHaveText('Can we move beyond rank-one edits?');
   await page.goBack();
   await expect(current).toHaveText('The key-value interpretation');
+});
+
+test('reopening the phone outline centers the current row without moving the article', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 812 });
+  await page.goto('/blog/stress-test/#tables-3');
+  const nav = page.locator('.article-outline');
+  const active = nav.locator('[aria-current="location"]');
+  await expect(active).toHaveAttribute('href', '#tables-3');
+  const articleY = await page.evaluate(() => scrollY);
+  for (let i = 0; i < 2; i++) {
+    await nav.locator('summary').click();
+    await expect(active).toBeVisible();
+    await expect.poll(() => active.evaluate(el => {
+      const list = el.closest('.outline-scroll');
+      const row = el.getBoundingClientRect();
+      const center = list.getBoundingClientRect().top + list.clientHeight / 2;
+      return Math.abs(row.top + row.height / 2 - center);
+    })).toBeLessThan(1);
+    expect(await page.evaluate(() => scrollY)).toBeCloseTo(articleY, 0);
+    const progress = nav.locator('progress');
+    const before = await progress.boundingBox();
+    const value = await progress.evaluate(el => el.value);
+    await nav.locator('.outline-scroll').evaluate(list => { list.scrollTop = 0; });
+    expect(await progress.boundingBox()).toEqual(before);
+    expect(await progress.evaluate(el => el.value)).toBe(value);
+    await nav.locator('summary').click();
+  }
 });
 
 test('the phone outline opens at the current heading on the stress-test page', async ({ page }) => {

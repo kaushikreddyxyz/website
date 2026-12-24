@@ -1,6 +1,8 @@
 // Local font A/B lab: Cmd/Ctrl+Shift+F (or ?fonts, or the /fonts command).
 // Prose, titles, subheadings, UI, and code each get a typeface,
 // applied live via CSS custom properties and persisted until Reset.
+import { I_CLOSE } from '../lib/icons';
+
 interface Face {
   name: string;
   stack: string;
@@ -69,10 +71,10 @@ const ROLES: Role[] = [
   {
     key: 'ui',
     label: 'UI',
-    cssVar: '--font',
+    cssVar: '--ui-font',
     kinds: ['sans'],
     def: DEFAULT_SANS,
-    sample: 'Notes · Blog · Research — Feb 7, 2026',
+    sample: 'Notes\u2002Blog\u2002Research — 2026-02-07',
   },
   {
     key: 'mono',
@@ -89,11 +91,11 @@ const SUISSE_BOOK_FACES = new Set(['Suisse Works', 'Suisse Intl']);
 const HWEIGHTS: [string, string][] = [
   [HW_DEFAULT, 'Page default'],
   ['350', '350'],
-  ['400', 'Regular · 400'],
+  ['400', 'Regular\u2002400'],
   ['450', '450'],
-  ['500', 'Medium · 500'],
-  ['600', 'Semibold · 600'],
-  ['700', 'Bold · 700'],
+  ['500', 'Medium\u2002500'],
+  ['600', 'Semibold\u2002600'],
+  ['700', 'Bold\u2002700'],
 ];
 
 // KEY is versioned: bumping it invalidates stale per-browser experiments
@@ -138,16 +140,19 @@ function apply(choice: Choice): void {
         root.setProperty(role.weight.cssVar, 'var(--serif-weight)');
       } else root.removeProperty(role.weight.cssVar);
     }
-    if (picked === role.def) {
-      root.removeProperty(role.cssVar);
-      continue;
+    const stack = picked === role.def || picked === SAME ? null : stackFor(picked);
+    const readingStack = stack && (picked === 'PP Fragment Glare' ? 'var(--glare-prose)'
+      : picked === DEFAULT_SANS ? 'var(--sans-prose)' : stack);
+    // A null value restores the stylesheet default, including after Reset.
+    root.setProperty(role.cssVar, role.key === 'prose' ? readingStack : stack);
+    if (role.key === 'heading' || role.key === 'subheading') {
+      root.setProperty(`--linked-${role.key}`, readingStack);
     }
-    if (picked === SAME) {
-      root.removeProperty(role.cssVar);
-      continue;
+    if (role.key === 'prose' || role.key === 'heading' || role.key === 'subheading') {
+      const attr = `data-${role.key}-face`;
+      if (stack) document.documentElement.setAttribute(attr, picked);
+      else document.documentElement.removeAttribute(attr);
     }
-    const stack = stackFor(picked);
-    if (stack) root.setProperty(role.cssVar, stack);
   }
 }
 
@@ -187,7 +192,7 @@ function weightHTML(weight: NonNullable<Role['weight']>, choice: Choice, face: s
   );
   return `<select name="${weight.key}" aria-label="${weight.label}">
       ${options.map(
-        ([v, label]) => `<option value="${v}" ${v === picked ? 'selected' : ''}>${book && v === '450' ? 'Book · 450' : label}</option>`
+        ([v, label]) => `<option value="${v}" ${v === picked ? 'selected' : ''}>${book && v === '450' ? 'Book\u2002450' : label}</option>`
       ).join('')}
     </select>`;
 }
@@ -196,7 +201,7 @@ function paintPanel(): void {
   if (!panel) return;
   const choice = stored();
   panel.innerHTML = `
-    <div class="fontlab-head"><strong>Font lab</strong><button type="button" data-fl-close aria-label="Close">×</button></div>
+    <div class="fontlab-head"><strong>Font lab</strong><button type="button" data-fl-close aria-label="Close">${I_CLOSE}</button></div>
     ${ROLES.map((r) => roleHTML(r, choice)).join('')}
     <button type="button" class="fontlab-reset" data-fl-reset>Reset all to defaults</button>`;
 }

@@ -37,12 +37,16 @@ function initOutline(nav: HTMLElement): void {
     branch.list.hidden = !open;
   }
 
-  function revealCurrentLink(): void {
+  function revealCurrentLink(center = false): void {
     const link = sections[current]?.link;
     if (!panel.open || !link?.offsetHeight) return;
     const bounds = scrollArea.getBoundingClientRect();
     const row = link.getBoundingClientRect();
-    if (row.top < bounds.top) scrollArea.scrollTop += row.top - bounds.top;
+    if (center) {
+      // Scroll only the list, letting the browser clamp at either end.
+      const space = Math.max(0, scrollArea.clientHeight - row.height);
+      scrollArea.scrollTop += row.top - bounds.top - space / 2;
+    } else if (row.top < bounds.top) scrollArea.scrollTop += row.top - bounds.top;
     else if (row.bottom > bounds.bottom) scrollArea.scrollTop += row.bottom - bounds.bottom;
   }
 
@@ -61,7 +65,7 @@ function initOutline(nav: HTMLElement): void {
       // Keep a focused subsection usable while the article scrolls past it.
       showBranch(branch, show || branch.list.contains(document.activeElement));
     }
-    if (!scrollArea.contains(document.activeElement)) revealCurrentLink();
+    if (!scrollArea.contains(document.activeElement)) revealCurrentLink(reveal && !wide.matches);
   }
 
   for (const branch of branches) {

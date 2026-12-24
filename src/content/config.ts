@@ -1,5 +1,22 @@
 import { defineCollection, z } from "astro:content";
 
+const creditText = z.string().trim().min(1);
+// YAML's literal block syntax (bibtex: |) preserves TeX commands and line breaks.
+const bibtex = z.string().trim().min(1).optional();
+const credits = z.object({
+  authors: z.array(z.object({
+    name: creditText,
+    equal: z.union([z.boolean(), creditText]).optional(),
+    affiliations: z.array(creditText).default([]),
+  })).nonempty(),
+  notes: creditText.optional(),
+}).refine(({ authors }) => authors.every(author =>
+  !author.equal || authors.some(other => other !== author && other.equal === author.equal)
+), {
+  path: ["authors"],
+  message: "Each equal contribution group needs at least two authors with the same equal value.",
+});
+
 // Shared schema for all written content (blog, notes, research).
 const writing = z.object({
   title: z.string(),
@@ -9,7 +26,11 @@ const writing = z.object({
   outline: z.boolean().optional(),
   selected: z.number().int().positive().optional(),
   draft: z.boolean().default(false),
-  authors: z.array(z.string().trim().min(1)).nonempty().optional(),
+  // Only an explicit credits block adds a section to the article.
+  credits: credits.optional(),
+  bibtex,
+  authors: z.array(creditText).nonempty().optional(),
+  authorNotes: creditText.optional(),
   pdf: z.union([
     z.string().regex(/^\/(?!\/)[^\\\s?#]+\.pdf$/i),
     z.string().url().startsWith("https://"),
@@ -32,7 +53,6 @@ const notes = defineCollection({ type: "content", schema: writing });
 const research = defineCollection({
   type: "content",
   schema: writing.extend({
-    authorNotes: z.string().trim().min(1).optional(),
     code: z.string().url().startsWith("https://").optional(),
   }),
 });
@@ -42,6 +62,7 @@ const pages = defineCollection({
   type: "content",
   schema: z.object({
     title: z.string(),
+    bibtex,
     description: z.string().optional(),
     draft: z.boolean().default(false),
     pubDate: z.coerce.date().optional(),

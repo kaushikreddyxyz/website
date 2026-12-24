@@ -5,10 +5,10 @@
 // that stratifies the search — otherwise @/# text is treated as plain
 // text. Backspace at the start of the input removes the last chip.
 import {
-  index, indexFacets, loadIndex, modelState, onSearchUpdate, RERANK_DEPTH, smartResults, warmSearchModel,
+  cancelSearch, index, indexFacets, loadIndex, onSearchUpdate, warmSearchModel,
 } from '../lib/search-engine';
 import { termRegexes, terms, type SearchMode } from '../lib/search-matching';
-import { PatternSearch, patternSnippets } from './pattern-search';
+import { PatternSearch, patternHeading, patternSnippets } from './pattern-search';
 import {
   chipLabel, compactSearchUI, EXTERNAL, filterSuggestions, filterValues, hasChip, isFilterCompletionKey,
   modeBarHTML, pendingToken, searchMode, seeAllUrl, setMode, wireModeBar, wireSearchInput, type Chip,
@@ -17,11 +17,11 @@ import { appleKeyboard } from './keyboard';
 import { initSearchPage } from './search-page';
 import { createPaletteCommands } from './palette-commands';
 import {
-  chipHTML, esc, formatMatchCount, indexMessage, markMatches, matchIndicator,
-  modelProgressMessage, noResults, pageCountHeading, pageCountHTML, resultMeta, resultShares,
-  resultTitle, setSearchMessage, visibleSemanticResults, type SearchMessage,
+  chipHTML, esc, formatMatchCount, indexMessage, markMatches,
+  noResults, pageCountHeading, pageCountHTML, resultMeta,
+  resultTitle, setSearchMessage, semanticIndicator, semanticMatches, type SearchMessage,
 } from './search-presentation';
-import { ARROW_DOWN as K_DOWN, ARROW_RIGHT, ARROW_UP as K_UP, I_EXTERNAL, K_RETURN, K_TAB } from '../lib/icons';
+import { ARROW_DOWN as K_DOWN, ARROW_RIGHT, ARROW_UP as K_UP, I_CLOSE, I_EXTERNAL, K_RETURN, K_TAB } from '../lib/icons';
 
 // A keycap: fixed rounded square, flex-centered so glyphs LOOK centered.
 function key(glyph: string): string {
@@ -61,6 +61,7 @@ let modeBar: HTMLDivElement;
 let commandBar: HTMLDivElement;
 let fullSearchLink: HTMLAnchorElement;
 let enterHint: HTMLElement;
+let completeHint: HTMLElement;
 let escapeHint: HTMLElement;
 let paletteMessage: HTMLParagraphElement;
 let paletteResultsMessage: SearchMessage | null = null;
@@ -119,15 +120,13 @@ function buildUI(): void {
           <span class="kbar-chiprow"></span>
           <input class="kbar-input" type="text" autocomplete="off" autocapitalize="none"
                  enterkeyhint="search" spellcheck="false"
-                 placeholder="Search, or type @, #, or /" aria-label="Search"
+                 placeholder="&thinsp;Search, or type @, #, or /" aria-label="Search"
                  role="combobox" aria-autocomplete="list" aria-expanded="false"
                  aria-controls="kbar-results" />
         </div>
         ${modeBarHTML()}
       </div>
-      <button type="button" class="kbar-close" aria-label="Close search">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
-      </button>
+      <button type="button" class="kbar-close" aria-label="Close search">${I_CLOSE}</button>
       <div class="kbar-commandbar" hidden><span class="ui-text">Commands</span></div>
       <p class="search-message" role="status" hidden><span class="ui-text"></span></p>
       <ul class="kbar-results" id="kbar-results" role="listbox" aria-label="Search results"></ul>
@@ -135,10 +134,10 @@ function buildUI(): void {
         <div class="kbar-hints">
           <span class="kbar-row-hint"><span class="ui-text">Select</span> ${key(K_UP)}${key(K_DOWN)}</span>
           <span class="kbar-row-hint"><span class="kbar-hint-enter ui-text">Open</span> ${key(K_RETURN)}</span>
-          <span class="kbar-row-hint"><span class="ui-text">Complete</span> ${key(K_TAB)}</span>
+          <span class="kbar-row-hint kbar-complete" hidden><span class="ui-text">Complete</span> ${key(K_TAB)}</span>
           <span><span class="kbar-hint-escape ui-text">Close</span> ${key('<span class="ui-text">esc</span>')}</span>
         </div>
-        <a class="kbar-full-search" href="/search/"><span class="ui-text">Full search</span> <span aria-hidden="true">${ARROW_RIGHT}</span></a>
+        <a class="kbar-full-search menu-action" href="/search/"><span class="ui-text">Full search</span> <span aria-hidden="true">${ARROW_RIGHT}</span></a>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -148,7 +147,9 @@ function buildUI(): void {
   modeBar = overlay.querySelector('.kbar-modes')!;
   commandBar = overlay.querySelector('.kbar-commandbar')!;
   fullSearchLink = overlay.querySelector('.kbar-full-search')!;
+  if (document.getElementById('search-page')) fullSearchLink.setAttribute('aria-current', 'page');
   enterHint = overlay.querySelector('.kbar-hint-enter')!;
+  completeHint = overlay.querySelector('.kbar-complete')!;
   escapeHint = overlay.querySelector('.kbar-hint-escape')!;
   paletteMessage = overlay.querySelector('.search-message')!;
   progressEl = overlay.querySelector('.kbar-progress')!;
@@ -218,9 +219,7 @@ function buildUI(): void {
     } else if (
       e.key === 'Tab' &&
       !e.shiftKey &&
-      selected?.kind === 'run' &&
-      selected.command &&
-      input.value.trim() !== selected.command
+      isIncompleteCommand(selected)
     ) {
       e.preventDefault();
       input.value = selected.command;
@@ -243,16 +242,14 @@ function buildUI(): void {
     if (e.key !== 'Tab' || e.defaultPrevented) return;
     const focusable = Array.from(overlay!.querySelectorAll<HTMLElement>(
       'input, button:not(:disabled), a[href]'
-    )).filter((el) => !el.closest('[hidden]'));
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (e.shiftKey && e.target === first) {
-      e.preventDefault();
-      last?.focus();
-    } else if (!e.shiftKey && e.target === last) {
-      e.preventDefault();
-      first?.focus();
-    }
+    )).filter(el => el.tabIndex >= 0 && el.getClientRects().length);
+    // WebKit can skip buttons during native Tab navigation. Keep focus in
+    // the dialog even then, after giving filter completion first refusal.
+    const current = focusable.indexOf(document.activeElement as HTMLElement);
+    if (current < 0) return;
+    e.preventDefault();
+    const next = current + (e.shiftKey ? -1 : 1);
+    focusable[(next + focusable.length) % focusable.length].focus();
   });
 }
 
@@ -306,12 +303,18 @@ function activateRow(row: Row, newTab: boolean): void {
   closePalette();
 }
 
+function isIncompleteCommand(row: Row | undefined): row is Extract<Row, { kind: 'run' }> & { command: string } {
+  return row?.kind === 'run' && !!row.command && input.value.trim() !== row.command;
+}
+
 function paintActive(scroll = false): void {
   const selected = list.querySelector<HTMLElement>(`#kbar-opt-${active}`);
   list.querySelectorAll<HTMLElement>('[role="option"]').forEach((li) => {
     li.classList.toggle('active', li === selected);
     li.setAttribute('aria-selected', String(li === selected));
   });
+  const row = current[active];
+  completeHint.hidden = row?.kind !== 'filter' && !isIncompleteCommand(row);
   input.setAttribute('aria-expanded', String(current.length > 0));
   if (selected) input.setAttribute('aria-activedescendant', selected.id);
   else input.removeAttribute('aria-activedescendant');
@@ -319,17 +322,8 @@ function paintActive(scroll = false): void {
 }
 
 function paintPaletteMessage(): void {
-  setSearchMessage(paletteMessage, paletteResultsMessage ??
-    (palette.dataset.view === 'search' ? modelProgressMessage() : null));
-  progressEl.classList.toggle('loading', searchMode === 'smart' && modelState === 'loading');
-}
-
-function onModelProgress(): void {
-  const settled = modelState === 'ready' || modelState === 'failed';
-  if (!open || !overlay) return;
-  const searching = palette.dataset.view === 'search';
-  if (searching) paintPaletteMessage();
-  if (settled && searching && (input.value.trim() || chips.length)) render();
+  setSearchMessage(paletteMessage, paletteResultsMessage);
+  progressEl.classList.toggle('loading', paletteResultsMessage?.kind === 'loading');
 }
 
 function rowHTML(
@@ -357,6 +351,8 @@ function rowKey(row: Row | undefined): string | undefined {
   }
 }
 
+const searchTrigger = document.querySelector<HTMLButtonElement>('[data-open-search]');
+
 function render(): void {
   const raw = input.value;
   const selectedKey = renderedQuery === raw ? rowKey(current[active]) : undefined;
@@ -376,6 +372,7 @@ function render(): void {
   // Only a single leading slash token opens the command view.
   if (/^\/[a-z-]*\s*$/i.test(raw)) {
     patterns.cancel();
+    cancelSearch('palette');
     setPaletteView('commands');
     const part = raw.trim().toLowerCase().replace(/^\/standard$/, '/pattern');
     commands.filter(({ name, aliases }) => name.startsWith(part) || aliases?.some(a => a.startsWith(part))).forEach(({ name, description, run, keep }) => {
@@ -410,6 +407,7 @@ function render(): void {
   const { scopes, tags } = filterValues(chips);
   const externalChip = chips.find((c) => c.kind === 'external');
   if (externalChip || !text || searchMode !== 'grep') patterns.cancel();
+  if (externalChip || !text || searchMode === 'grep') cancelSearch('palette');
   fullSearchLink.href = seeAllUrl(completingFilter ? text : raw, scopes, tags);
 
   // completion suggestions for a filter being typed
@@ -497,21 +495,21 @@ function render(): void {
       for (const hit of result.hits.slice(0, 5)) {
         rows.push({ kind: 'nav', u: hit.entry.u });
         html.push(rowHTML(
-          rows.length - 1, resultTitle(hit.entry), patternSnippets(hit, 1)[0],
+          rows.length - 1, hit.titleOnly ? patternSnippets(hit, 1)[0] : resultTitle(hit.entry, patternHeading(hit.entry, index.entries)),
+          hit.titleOnly ? '' : patternSnippets(hit, 1)[0],
           resultMeta(hit.entry, `<span class="kbar-kind">${formatMatchCount(hit.count)}</span>`)
         ));
       }
     } else {
       const sections = new Set<string>();
-      const ranked = smartResults('palette', text, scopes, tags, RERANK_DEPTH, searchMode)
-        .filter(({ entry }) => {
-          const section = `${entry.u.split('#')[0]}\u0000${entry.h ?? ''}`;
-          if (sections.has(section)) return false;
-          sections.add(section);
-          return true;
-        });
+      const { hits: accepted, message: matchMessage } = semanticMatches('palette', text, scopes, tags);
+      const hits = accepted.filter(({ entry }) => {
+        const section = `${entry.u.split('#')[0]}\u0000${entry.h ?? ''}`;
+        if (sections.has(section)) return false;
+        sections.add(section);
+        return true;
+      });
       const regexes = termRegexes(terms(text));
-      const { hits, message: matchMessage } = visibleSemanticResults(ranked, text);
       if (!completingFilter || (matchMessage?.kind !== 'empty' && matchMessage?.kind !== 'weak')) {
         message = matchMessage;
       }
@@ -538,17 +536,14 @@ function render(): void {
         });
       }
 
-      // Drop noise: anything whose share of confidence is ≤1% isn't worth
-      // a row; redistribute shares over what remains.
-      const shown = resultShares(hits.slice(0, 5), (r) => r.conf, true, (r) => r.relevanceWeight);
-      shown.forEach(({ row: r, pct }) => {
+      hits.slice(0, 5).forEach((r) => {
         rows.push({ kind: 'nav', u: r.entry.u });
         html.push(
           rowHTML(
             rows.length - 1,
             resultTitle(r.entry),
             markMatches(r.entry.o, regexes),
-            resultMeta(r.entry, matchIndicator(pct))
+            resultMeta(r.entry, semanticIndicator(r))
           )
         );
       });
@@ -614,11 +609,17 @@ function updatePaletteViewport(): void {
 
 function openPalette(): void {
   if (open) return;
+  const menu = document.getElementById('site-menu');
+  if (menu?.popover && menu.matches(':popover-open')) {
+    menu.hidePopover();
+    document.querySelector<HTMLButtonElement>('.nav-toggle')?.focus({ preventScroll: true });
+  }
   buildUI();
   warmSearchModel();
   previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   previousOverflow = document.body.style.overflow;
   open = true;
+  searchTrigger?.setAttribute('aria-expanded', 'true');
   overlay!.classList.add('open');
   document.body.style.overflow = 'hidden';
   updatePaletteViewport();
@@ -638,6 +639,7 @@ function closePalette(): void {
   patterns.cancel();
   const restoreFocus = overlay.contains(document.activeElement);
   open = false;
+  searchTrigger?.setAttribute('aria-expanded', 'false');
   overlay.classList.remove('open');
   document.body.style.overflow = previousOverflow;
   window.visualViewport?.removeEventListener('resize', updatePaletteViewport);
@@ -680,18 +682,6 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Page elements can open the palette PRE-TYPED (advertises the palette
-// while routing to a command): <a data-palette="/feedback">…</a>.
-// The href stays as a no-JS fallback.
-document.addEventListener('click', (e) => {
-  const t = (e.target as HTMLElement).closest('[data-palette]');
-  if (!t) return;
-  e.preventDefault();
-  openPalette();
-  input.value = t.getAttribute('data-palette') || '';
-  render();
-});
-
 // Show the conventional shortcut for this platform. Either works in the handler.
 document.querySelectorAll<HTMLButtonElement>('.nav-search').forEach((button) => {
   button.setAttribute('aria-keyshortcuts', appleKeyboard ? 'Meta+K' : 'Control+K');
@@ -700,8 +690,7 @@ document.querySelectorAll<HTMLButtonElement>('.nav-search').forEach((button) => 
 
 const repaintSearchPage = initSearchPage();
 onSearchUpdate((event) => {
-  if (event.kind === 'model') onModelProgress();
-  else if (event.surface === 'palette' && open) render();
+  if (event.surface === 'palette' && open) render();
 });
 
 // Start speculative downloads after the critical page assets have loaded.

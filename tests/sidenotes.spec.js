@@ -1,5 +1,27 @@
 import { expect, test } from '@playwright/test';
 
+const transparent = 'rgba(0, 0, 0, 0)';
+
+async function expectPlainMarker(marker) {
+  await expect(marker).toHaveCSS('background-color', transparent);
+  await expect(marker).toHaveCSS('border-bottom-color', transparent);
+  await expect(marker).toHaveCSS('color', await marker.evaluate(el => getComputedStyle(el.parentElement).color));
+}
+
+async function expectMarkerRule(marker) {
+  await expect(marker).toHaveCSS('border-bottom-width', '2px');
+  await expect(marker).toHaveCSS('border-bottom-color', 'rgb(42, 122, 87)');
+  await expect(marker).not.toHaveCSS('background-color', transparent);
+}
+
+async function expectNoteDestination(marker) {
+  await expect(marker).toBeInViewport();
+  await expect(marker).toHaveCSS('text-decoration-line', 'none');
+  await expect(marker).not.toHaveCSS('outline-style', 'auto');
+  await expect(marker).toHaveCSS('animation-name', 'flashTarget');
+  await expect(marker).toHaveCSS('border-bottom-color', transparent);
+}
+
 for (const width of [390, 1440]) {
   test(`individual footnote links land on the visible note at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
@@ -24,16 +46,14 @@ test('hover and focus pair each margin note with its own reference', async ({ pa
   const note = page.locator('#' + await marker.getAttribute('aria-details'));
   await expect(note).toBeVisible();
   const number = note.getByRole('link', { name: /Copy link to footnote/ });
-  const transparent = 'rgba(0, 0, 0, 0)';
   await expect(number).toHaveCSS('background-color', transparent);
   await expect(number).toHaveCSS('border-inline-start-color', transparent);
   const height = await note.evaluate(el => el.offsetHeight);
-  const proseColor = await marker.evaluate(el => getComputedStyle(el.parentElement).color);
-  await expect(marker).toHaveCSS('color', proseColor);
-  await expect(marker).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
+  await expectPlainMarker(marker);
   const markerHeight = await marker.evaluate(el => el.getBoundingClientRect().height);
 
   await marker.hover();
+  await expectMarkerRule(marker);
   expect(await marker.evaluate(el => el.getBoundingClientRect().height)).toBe(markerHeight);
   await expect(note).toHaveAttribute('data-note-active', '');
   await expect(repeated.first()).not.toHaveAttribute('data-note-active', '');
@@ -44,13 +64,16 @@ test('hover and focus pair each margin note with its own reference', async ({ pa
 
   await page.mouse.move(0, 0);
   await expect(note).not.toHaveAttribute('data-note-active', '');
+  await expectPlainMarker(marker);
   await expect(number).toHaveCSS('background-color', transparent);
   await note.hover();
   await expect(marker).toHaveAttribute('data-note-active', '');
   await number.hover();
   await expect(number).toHaveCSS('background-image', 'none');
   await expect(number).not.toHaveCSS('background-color', transparent);
-  await expect(marker).toHaveCSS('border-bottom-color', await number.evaluate(el => getComputedStyle(el).borderInlineStartColor));
+  await expect(number).toHaveCSS('text-decoration-line', 'none');
+  await expect(number).toHaveCSS('border-bottom-width', '0px');
+  await expect(marker).toHaveCSS('background-color', await number.evaluate(el => getComputedStyle(el).backgroundColor));
   await number.click();
   await page.mouse.move(0, 0);
   await expect(number).toHaveCSS('background-color', transparent);
@@ -59,6 +82,8 @@ test('hover and focus pair each margin note with its own reference', async ({ pa
   await expect(number).toBeFocused();
   await expect(marker).toHaveAttribute('data-note-active', '');
   await marker.focus();
+  await expect(marker).toHaveCSS('outline-style', 'solid');
+  await expect(marker).toHaveCSS('outline-color', 'rgb(42, 122, 87)');
   await expect(note).toHaveAttribute('data-note-active', '');
   await page.locator('.site-name').focus();
   await expect(note).not.toHaveAttribute('data-note-active', '');
@@ -77,21 +102,24 @@ test('inline footnote markers match desktop at rest and on hover', async ({ page
   const marker = page.locator('a[data-footnote-ref]').first();
   const style = () => markerStyle(marker);
   await expect(marker).toHaveAttribute('aria-details', /.+/);
-  const plain = await style();
+  await expectPlainMarker(marker);
+  const resting = await style();
   await marker.hover();
-  await expect(marker).toHaveCSS('color', await page.locator('.post-content').evaluate(el => getComputedStyle(el).color));
-  const chip = await style();
-  expect(chip.backgroundColor).not.toBe(plain.backgroundColor);
+  await expectMarkerRule(marker);
+  const hovered = await style();
+  expect(hovered.fontSize).toBe(resting.fontSize);
   await page.mouse.move(0, 0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(marker).toHaveAttribute('aria-expanded', 'false');
-  await expect.poll(style).toEqual(plain);
+  await expect.poll(style).toEqual(resting);
   await marker.hover();
-  await expect.poll(style).toEqual(chip);
+  await expect.poll(style).toEqual(hovered);
   await marker.click();
   await page.mouse.move(0, 0);
   await expect(marker).toHaveAttribute('aria-expanded', 'true');
-  await expect.poll(style).toEqual(plain);
+  await expect.poll(style).toEqual(hovered);
+  await marker.press('Escape');
+  await expect.poll(style).toEqual(resting);
 });
 
 test('number chiplets match across the sidenote rail and endnote list', async ({ page }) => {
@@ -136,6 +164,18 @@ test('number chiplets match across the sidenote rail and endnote list', async ({
 test.describe('with JavaScript disabled', () => {
   test.use({ javaScriptEnabled: false });
 
+  test('endnote return links provide the only numbers when styles are stripped', async ({ page }) => {
+    await page.goto('/blog/stress-test/');
+    await page.evaluate(() => { for (const sheet of document.styleSheets) sheet.disabled = true; });
+    const notes = page.locator('[data-footnotes] > [role="list"] > [role="listitem"]');
+    const references = await page.locator('[data-footnote-ref]').allTextContents();
+    expect(references.length).toBeGreaterThan(0);
+    expect(await notes.evaluateAll(rows => rows.filter(row =>
+      getComputedStyle(row).display === 'list-item'
+    ).map(row => row.id))).toEqual([]);
+    expect(await notes.locator(':scope > [data-footnote-backref]').allTextContents()).toEqual(references);
+  });
+
   test('the leading numbered chip returns to the marker with the keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 812 });
     await page.goto('/blog/localizing-factual-recall/');
@@ -154,13 +194,21 @@ test.describe('with JavaScript disabled', () => {
 test.describe('touch footnotes', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test('tapping a marker leaves its normal typography and color intact', async ({ page }) => {
+  test('a marker stays highlighted only while its inline note is open', async ({ page }) => {
     await page.goto('/blog/localizing-factual-recall/');
     const marker = page.locator('a[data-footnote-ref]').first();
     const style = () => markerStyle(marker);
+    await expectPlainMarker(marker);
     const initial = await style();
     await marker.tap();
     await expect(marker).toHaveAttribute('aria-expanded', 'true');
+    await expectMarkerRule(marker);
+    expect(await style()).toMatchObject({ color: initial.color, fontSize: initial.fontSize });
+    await marker.tap();
+    await expect.poll(style).toEqual(initial);
+    await marker.tap();
+    await expectMarkerRule(marker);
+    await page.getByRole('button', { name: 'Close footnote 1' }).tap();
     await expect.poll(style).toEqual(initial);
   });
 });
@@ -177,16 +225,37 @@ test('a phone tap expands the complete note after its paragraph without jumping'
   await marker.click();
   await expect(marker).toHaveAttribute('aria-expanded', 'true');
   await expect(note.locator('.footnote-body')).toHaveText(await target.locator('.footnote-body').innerText());
+  await expect(note).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(note.locator('.inline-note-number')).toHaveCSS('border-inline-start-color', 'rgb(42, 122, 87)');
+  await expect(note.locator('.inline-note-number')).not.toHaveCSS('background-color', transparent);
   await expect(target).toBeVisible();
   await expect(page).toHaveURL(/localizing-factual-recall\/$/);
   expect((await marker.boundingBox()).y).toBeCloseTo(initial.y, 0);
-  await note.getByRole('button', { name: 'Close footnote 1' }).click();
+  const close = note.getByRole('button', { name: 'Close footnote 1' });
+  await expect(close.locator('svg use')).toHaveAttribute('href', '/icons/navigation.svg#x');
+  await close.hover();
+  await expect(close).toHaveCSS('color', 'rgb(101, 101, 101)');
+  expect((await close.boundingBox()).width).toBeGreaterThanOrEqual(44);
+  await close.click();
   await expect(note).toHaveCount(0);
   await expect(marker).toBeFocused();
   await marker.press('Enter');
   await expect(note).toBeVisible();
   await marker.press('Enter');
   await expect(note).toHaveCount(0);
+  await marker.press('Enter');
+  await marker.press('Escape');
+  await expect(note).toHaveCount(0);
+  await expect(marker).toBeFocused();
+  await marker.press('Enter');
+  await close.focus();
+  await expect(close).toHaveCSS('color', 'rgb(101, 101, 101)');
+  await expect(close).toHaveCSS('outline-color', 'rgb(42, 122, 87)');
+  await expect(close).toHaveCSS('outline-style', 'solid');
+  await expect(close).toHaveCSS('outline-width', '2px');
+  await close.press('Escape');
+  await expect(note).toHaveCount(0);
+  await expect(marker).toBeFocused();
 });
 
 test('each reference in a paragraph can expand independently until the margin rail fits', async ({ page }) => {
@@ -199,9 +268,11 @@ test('each reference in a paragraph can expand independently until the margin ra
   await expect(first).toHaveAttribute('aria-expanded', 'true');
   await second.click();
   await expect(page.locator('.inline-note')).toHaveCount(2);
+  await expectMarkerRule(first);
   await first.click();
   await expect(page.locator('.inline-note')).toHaveCount(1);
   await expect(second).toHaveAttribute('aria-expanded', 'true');
+  await expectMarkerRule(second);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator('.inline-note')).toHaveCount(0);
   await expect(second).not.toHaveAttribute('aria-expanded');
@@ -228,6 +299,7 @@ test('clicking an endnote returns to its marker and double-clicking selects text
   await page.clock.fastForward(1000);
   await expect(page).toHaveURL(url => url.hash === back);
   await expect(marker).toBeFocused();
+  await expectNoteDestination(marker);
 });
 
 test('the marker and sidenote number copy the reference link while the body stays selectable', async ({ page }) => {
@@ -249,6 +321,15 @@ test('the marker and sidenote number copy the reference link while the body stay
   await note.getByText('Circuits', { exact: true }).dblclick();
   await expect.poll(() => page.evaluate(() => window.getSelection().toString().trim())).toBe('Circuits');
   expect(await page.evaluate(() => window.copiedNoteLinks)).toEqual([url, url]);
+  const tab = await page.context().newPage();
+  await tab.setViewportSize({ width: 1440, height: 900 });
+  await tab.goto(await page.evaluate(() => window.copiedNoteLinks[1]));
+  const destination = tab.locator('a[data-footnote-ref]:target');
+  await expect(destination).toHaveAttribute('aria-details', /.+/);
+  await expectNoteDestination(destination);
+  await destination.evaluate(el => el.getAnimations().forEach(animation => animation.finish()));
+  await expectPlainMarker(destination);
+  await tab.close();
 });
 
 test('each citation has its own number and returns to its own occurrence', async ({ page }) => {
@@ -257,7 +338,7 @@ test('each citation has its own number and returns to its own occurrence', async
   const markers = page.locator('sup > a[data-footnote-ref]');
   const numbers = await markers.allTextContents();
   expect(numbers).toEqual(numbers.map((_, i) => String(i + 1)));
-  await expect(page.locator('[data-footnotes] > ol > li')).toHaveCount(numbers.length);
+  await expect(page.locator('[data-footnotes] > [role="list"] > [role="listitem"]')).toHaveCount(numbers.length);
   const occurrences = page.locator('a[data-footnote-ref][id^="user-content-fnref-reused"]');
   const ids = await occurrences.evaluateAll(links => links.map(link => link.hash));
   expect(new Set(ids).size).toBe(ids.length);
@@ -266,8 +347,16 @@ test('each citation has its own number and returns to its own occurrence', async
   await expect(page.locator(ids[2] + ' .footnote-body')).toHaveText(firstBody);
   const chip = page.locator(ids[1] + ' > a[data-footnote-backref]');
   await expect(chip).toHaveText(await occurrences.nth(1).innerText());
+  await expect(chip).toHaveCSS('background-color', transparent);
+  await expect(chip).toHaveCSS('border-inline-start-color', transparent);
+  await chip.hover();
+  await expect(chip).not.toHaveCSS('background-color', transparent);
+  await expect(chip).toHaveCSS('border-inline-start-color', 'rgb(42, 122, 87)');
+  await expect(chip).toHaveCSS('text-decoration-line', 'none');
+  await expect(chip).toHaveAttribute('title', /Return to reference/);
   await chip.click();
   await expect(page).toHaveURL(url => url.hash === '#user-content-fnref-reused-2');
+  await expectNoteDestination(occurrences.nth(1));
 });
 
 test('embedded links in endnotes keep their own destination', async ({ page }) => {

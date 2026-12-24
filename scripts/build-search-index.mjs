@@ -71,9 +71,9 @@ function chunks(content) {
       region += serializeOuter(node);
       continue;
     }
-    const list = node.childNodes.find(child => child.tagName === "ol");
+    const list = node.childNodes.find(child => child.attrs?.some(a => a.name === "role" && a.value === "list"));
     for (const item of list?.childNodes ?? []) {
-      if (item.tagName !== "li") continue;
+      if (!item.attrs?.some(a => a.name === "role" && a.value === "listitem")) continue;
       const anchor = item.attrs.find(a => a.name === "id")?.value;
       notes.push({ anchor, heading: `Footnote ${notes.length + 1}`, body: serialize(item) });
     }

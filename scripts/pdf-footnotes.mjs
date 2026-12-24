@@ -6,9 +6,26 @@ export function paginateFootnotes() {
   const content = article.querySelector(".post-content");
   const endnotes = content.querySelector("section[data-footnotes]");
   if (!endnotes) return;
-  const notes = new Map([...endnotes.querySelectorAll(":scope > ol > li")].map(li => [li.id, li]));
+  const noteList = endnotes.querySelector(':scope > [role="list"]');
+  const notes = new Map([...noteList.children].map(note => [note.id, note]));
   endnotes.remove();
   const blocks = [...content.children];
+  // Measure before detaching. Keep short, related pairs together without
+  // forcing a long list or a tall display onto a single sheet.
+  const keepWithNext = new Set(blocks.filter((block, i) => {
+    const next = blocks[i + 1];
+    if (!next) return false;
+    const explainsMath = block.matches(".katex-display") && next.matches("p") && /^where\b/i.test(next.textContent.trim());
+    const figure = next.matches("figure, p:has(> img:only-child)");
+    const leadIn = block.matches("p") && block.textContent.trimEnd().endsWith(":") &&
+      (figure || next.matches("ol,ul,.katex-display"));
+    if (!explainsMath && !leadIn) return false;
+    const last = next.matches(".katex-display") && /^where\b/i.test(blocks[i + 2]?.textContent.trim() ?? "")
+      ? blocks[i + 2] : next;
+    // A figure must fit as a unit anyway. Allow its lead-in to share the
+    // sheet even for tall illustrations, leaving room for a heading.
+    return last.getBoundingClientRect().bottom - block.getBoundingClientRect().top < (figure ? 820 : 450);
+  }));
   const header = article.querySelector(".post-header");
   article.replaceChildren();
 
@@ -17,7 +34,7 @@ export function paginateFootnotes() {
     sheet.className = "pdf-page";
     const body = content.cloneNode(false);
     const footer = endnotes.cloneNode(false);
-    const list = document.createElement("ol");
+    const list = noteList.cloneNode(false);
     footer.removeAttribute("aria-labelledby");
     footer.setAttribute("aria-label", "Footnotes");
     footer.append(list);
@@ -54,7 +71,7 @@ export function paginateFootnotes() {
   const group = [];
   for (const block of blocks) {
     group.push(block);
-    if (block.matches("h1,h2,h3,h4,h5,h6,hr") && block !== blocks.at(-1)) continue;
+    if (keepWithNext.has(block) || (block.matches("h1,h2,h3,h4,h5,h6,hr") && block !== blocks.at(-1))) continue;
     const oldCount = page.list.childElementCount;
     page.footer.before(...group);
     group.forEach(addNotes);
@@ -95,6 +112,6 @@ export function paginateFootnotes() {
     group.length = 0;
   }
   for (const footer of article.querySelectorAll("section[data-footnotes]")) {
-    if (!footer.querySelector("li")) footer.remove();
+    if (!footer.querySelector('[role="listitem"]')) footer.remove();
   }
 }

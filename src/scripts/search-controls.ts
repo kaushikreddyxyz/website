@@ -31,8 +31,8 @@ export function modeBarHTML(): string {
       </button>
     </span>
     <span class="kbar-mode-group" role="group" aria-label="Search mode">
-      <button type="button" data-mode="smart" class="kbar-mode" title="Semantic search"><span class="ui-text">Semantic</span></button>
-      <button type="button" data-mode="grep" class="kbar-mode" title="Pattern search"><span class="ui-text">Pattern</span></button>
+      <button type="button" data-mode="smart" class="kbar-mode menu-choice" title="Semantic search"><span class="ui-text">Semantic</span></button>
+      <button type="button" data-mode="grep" class="kbar-mode menu-choice" title="Pattern search"><span class="ui-text">Pattern</span></button>
     </span>
   </div>`;
 }

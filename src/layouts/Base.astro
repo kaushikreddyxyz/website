@@ -53,6 +53,8 @@ const structured = JSON.stringify({ "@context": "https://schema.org", "@graph": 
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="preload" href="/fonts/PPFragment-SansVariable.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
       const prosePreview = new URLSearchParams(location.search).get("prose");
@@ -98,6 +100,7 @@ const structured = JSON.stringify({ "@context": "https://schema.org", "@graph": 
     {doc && <>
       <link rel="alternate" type="text/markdown" href={new URL(doc.raw_url).pathname} title="Raw Markdown" />
       <link rel="alternate" type="application/x-bibtex" href={new URL(doc.citation_url).pathname} title="BibTeX" />
+      {published && <meta name="author" content={doc.authors.join(", ")} />}
       <meta name="bibtex" content={bibtex(doc)} />
       {doc.scholarly && <>
         <meta name="citation_title" content={doc.title} />
@@ -111,14 +114,23 @@ const structured = JSON.stringify({ "@context": "https://schema.org", "@graph": 
   </head>
   <body>
     <header class="topbar">
-      <a class="site-name" href="/">Kaushik Reddy</a>
-      <nav class="nav-links" aria-label="Site">
+      <a class="site-name menu-choice" href="/" aria-label="Kaushik Reddy">
+        <span class="name-full">Kaushik Reddy</span><span class="name-short" aria-hidden="true">KR</span>
+      </a>
+      <button type="button" class="nav-toggle" popovertarget="site-menu" aria-label="Site menu">
+        <svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path class="nav-bars" d="M3 5h18M3 12h18M3 19h18" />
+          <path class="nav-close" d="m5 5 14 14M19 5 5 19" />
+        </svg>
+      </button>
+      <nav id="site-menu" class="nav-links" aria-label="Site" popover="auto">
         {sections.map((label) => {
           const href = `/${label.toLowerCase()}`;
           const current = pagePath === href ? "page" : pagePath.startsWith(`${href}/`) ? "location" : undefined;
-          return <a href={href} aria-current={current}>{label}</a>;
+          return <a class="menu-choice" href={href} aria-current={current}><span class="ui-text">{label}</span></a>;
         })}
-        <button class="nav-search" type="button" data-open-search aria-label="Search">
+        <button class="nav-search menu-choice" type="button" data-open-search aria-haspopup="dialog" aria-expanded="false" aria-label="Search">
           <svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true"><path d="M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <span class="ui-text">Search</span>
         </button>
@@ -130,7 +142,11 @@ const structured = JSON.stringify({ "@context": "https://schema.org", "@graph": 
       </main>
     </div>
     <footer class="site-footer">
-      <p><span data-nosnippet><a href="/agents/">AI Agent Guide</a></span></p>
+      <p><span data-nosnippet>
+        <a class="menu-action" href="/agents/" aria-current={pagePath === "/agents" ? "page" : undefined}>
+          <span class="ui-text">AI Agent Guide</span>
+        </a>
+      </span></p>
       {socialLinks.length > 0 && (
         <nav aria-label="Social links">
           <SocialIcons links={socialLinks} />
@@ -141,6 +157,16 @@ const structured = JSON.stringify({ "@context": "https://schema.org", "@graph": 
       import { register } from "../scripts/webmcp.mjs";
       import "../scripts/search";
       import "../scripts/copyable";
+      const menu = document.getElementById("site-menu")!;
+      const toggle = document.querySelector<HTMLButtonElement>(".nav-toggle")!;
+      // Leave the top layer when the same links return to the horizontal bar.
+      new ResizeObserver(() => {
+        if (!toggle.offsetWidth) menu.hidePopover?.();
+      }).observe(toggle);
+      document.addEventListener("focusin", (event) => {
+        if (menu.popover && menu.matches(":popover-open") && event.target instanceof Element
+          && !event.target.closest(".topbar")) menu.hidePopover();
+      });
       type Host = { modelContext?: { registerTool?: unknown } };
       const context = (document as Host).modelContext ?? (navigator as Host).modelContext;
       if (typeof context?.registerTool === "function") {

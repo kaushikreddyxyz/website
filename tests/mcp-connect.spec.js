@@ -13,7 +13,7 @@ test('guide uses article exports, portable examples and ordinary code copy butto
   await page.locator('footer [data-nosnippet]').getByRole('link', { name: 'AI Agent Guide' }).click();
   await expect(page.getByRole('heading', { name: 'AI Agent Guide', level: 1 })).toBeVisible();
   await expect(page.locator('.post-meta time')).toHaveCount(1);
-  await expect(page.locator('.article-exports')).toContainText('Download Markdown');
+  await expect(page.locator('.post-actions a[type="text/plain"]')).toHaveAttribute('href', '/markdown/pages/agents.txt');
   await expect(page.locator('.article-outline')).toHaveCount(1);
   const content = page.locator('.agent-guide .post-content');
   await expect(content).not.toContainText(/localhost|127\.0\.0\.1|Easter egg|—|·|Open in (Cursor|VS Code)/i);

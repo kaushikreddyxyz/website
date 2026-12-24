@@ -1,7 +1,8 @@
 import { bibtex } from '../lib/citation';
+import { markdownViewPath } from '../lib/format';
 import { index, loadIndex } from '../lib/search-engine';
 import type { SearchMode } from '../lib/search-matching';
-import { SITE_ACTIONS, FEEDBACK_FORM_URL, CAL_COMMAND, CAL_USERNAME, CAL_URL, CONTACT_EMAIL, EMBED_COMMAND, SUDO_MESSAGE } from '../lib/site-actions.mjs';
+import { SITE_ACTIONS, FEEDBACK_FORM_URL, CAL_COMMAND, CAL_USERNAME, CONTACT_EMAIL, EMBED_COMMAND, SUDO_MESSAGE } from '../lib/site-actions.mjs';
 import { copyText } from './copy-core';
 import { toast } from './toast';
 import { toggleFontLab } from './fontlab';
@@ -25,10 +26,8 @@ function copyBibtex(): void {
   }), 'BibTeX');
 }
 
-// /calendar: native Cal.com booking. The embed SDK is loaded lazily on
-// first use and opens their booking flow as an in-page modal (branded
-// with the site accent). If the embed fails to come up, fall back to
-// opening cal.com in a new tab so booking always works.
+// The homepage and search palette open the same in-page booking modal.
+// Load Cal.com's embed SDK on first use.
 let calBooted = false;
 
 function bootCal(): void {
@@ -43,7 +42,15 @@ function bootCal(): void {
       let cal = C.Cal; let ar = arguments;
       if (!cal.loaded) {
         cal.ns = {}; cal.q = cal.q || [];
-        d.head.appendChild(d.createElement('script')).src = A;
+        const script = d.createElement('script');
+        script.src = A;
+        script.addEventListener('error', () => {
+          script.remove();
+          delete C.Cal;
+          calBooted = false;
+          toast('Could not load the booking calendar. Try again.');
+        });
+        d.head.appendChild(script);
         cal.loaded = true;
       }
       if (ar[0] === L) {
@@ -68,15 +75,9 @@ function bootCal(): void {
   });
 }
 
-function openCalBooking(): void {
+export function openCalBooking(): void {
   bootCal();
   (window as any).Cal('modal', { calLink: CAL_USERNAME });
-  // Fallback: if the embed modal hasn't materialized shortly, use a tab.
-  setTimeout(() => {
-    if (!document.querySelector('cal-modal-box')) {
-      window.open(CAL_URL, '_blank', 'noopener');
-    }
-  }, 3500);
 }
 
 async function openPost(choice: 'latest' | 'random') {
@@ -97,6 +98,7 @@ async function openPost(choice: 'latest' | 'random') {
 
 export function createPaletteCommands(switchMode: (mode: SearchMode) => void): PaletteCommand[] {
   const md = document.querySelector<HTMLLinkElement>('link[type="text/markdown"]');
+  const pdf = document.querySelector<HTMLAnchorElement>('.pdf-link a[href]');
   const embed = document.querySelector<HTMLLinkElement>('link[type="application/json+oembed"]');
   const handlers: Partial<Record<string, () => void>> = {
     [CAL_COMMAND]: openCalBooking,
@@ -106,11 +108,12 @@ export function createPaletteCommands(switchMode: (mode: SearchMode) => void): P
     '/latest': () => openPost('latest'),
     '/random': () => openPost('random'),
     '/url': () => copyText(location.href.replace(/[?#].*$/, ''), 'link'),
-    '/md': () => window.open(md?.href ?? '/llms.txt', '_blank', 'noopener'),
+    '/md': () => window.open(md ? markdownViewPath(new URL(md.href).pathname) : '/llms.txt', '_blank', 'noopener'),
     '/pattern': () => switchMode('grep'),
     '/semantic': () => switchMode('smart'),
     '/sudo': () => toast(SUDO_MESSAGE),
   };
+  if (pdf) handlers['/pdf'] = () => pdf.click();
   if (embed) handlers[EMBED_COMMAND] = () => {
     const pageURL = new URL(embed.href).searchParams.get('url')!;
     return copyText(iframeHTML(new URL(pageURL), embed.title), 'embed code');

@@ -5,6 +5,10 @@ export function tabTitle(title: string, path: string): string {
   return (path === '/' ? 'Home' : title) + ' - Kaushik Reddy';
 }
 
+export function markdownViewPath(rawPath: string): string {
+  return rawPath.replace(/^\/raw\//, '/markdown/').replace(/\.md$/, '.txt');
+}
+
 export function formatPageCount(count: number): string {
   return `${count} ${count === 1 ? 'page' : 'pages'}`;
 }

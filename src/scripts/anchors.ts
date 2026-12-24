@@ -32,7 +32,8 @@ function initAnchors(): void {
 
   if (location.hash) {
     const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (el) setTimeout(() => flash(el), 200);
+    // Footnote references use the same :target styling on arrival and return.
+    if (el && !el.matches('[data-footnote-ref]')) setTimeout(() => flash(el), 200);
   }
 }
 

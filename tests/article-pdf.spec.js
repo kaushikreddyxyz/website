@@ -8,7 +8,7 @@ for (const [platform, modifier] of [['macOS', 'metaKey'], ['Linux', 'ctrlKey']])
     }, platform);
     await page.route('**/notes/on-reading-slowly/', async route => {
       const response = await route.fetch();
-      const html = (await response.text()).replace(/<span class="pdf-link">.*?<\/span>/s, '');
+      const html = (await response.text()).replace(/<span class="pdf-link">.*?<\/a>\s*<\/span>/s, '');
       const link = '<span class="pdf-link"><a target="_blank" href="/custom.pdf">PDF</a></span>';
       await route.fulfill({ response, body: html.replace('</h1>', '</h1>' + link) });
     });

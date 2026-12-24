@@ -10,7 +10,7 @@ export const prerender = true;
 export async function getStaticPaths() {
   return (await getEmbedPages()).flatMap(page => page.date ? [{
     params: { slug: decodeURIComponent(page.path.slice(1, -1)) },
-    props: { title: page.title, byline: page.collection ? `Kaushik Reddy · ${menuPages[page.collection].title}` : 'Kaushik Reddy', date: formatDate(page.date) },
+    props: { title: page.title, byline: page.collection ? `Kaushik Reddy\u2003${menuPages[page.collection].title}` : 'Kaushik Reddy', date: formatDate(page.date) },
   }] : []);
 }
 
@@ -25,7 +25,7 @@ const width = 1200, height = 630, inset = 72;
 const titleFont = fontFile("SuisseWorks-Book.otf");
 const labelFont = fontFile("PPFragment-SansVariable.ttf");
 const heading = { font: titleFont ? "Suisse Works Book 78" : "serif 78", fontfile: titleFont, color: "#353535", maxHeight: 380 };
-const label = { font: labelFont ? "PP Fragment Sans Variable 36 @wght=375" : "sans-serif 36", fontfile: labelFont, color: "#626762", maxHeight: 60 };
+const label = { font: labelFont ? "PP Fragment Sans Variable 36 @wght=375" : "sans-serif 36", fontfile: labelFont, color: "#656565", maxHeight: 60 };
 
 function textLayer(text: string, style: typeof heading) {
   const escaped = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");

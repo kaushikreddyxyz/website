@@ -25,37 +25,40 @@
   --text: #353535;
   --muted: #656565;
   --accent: #2a7a57;
-  --accent-pop: #ff563f;
   --link-highlight: color-mix(in srgb, var(--accent) 14%, transparent);
   --border: #e7e7e7;
-  --code-bg: #eef4f1;
   --highlight-strength: 16%;
   --highlight-rule-width: 3px;
   --ruled-highlight: color-mix(in srgb, var(--accent) var(--highlight-strength), var(--bg));
-  --sans: "PP Fragment Sans", -apple-system, system-ui, sans-serif;
-  --font: var(--sans);
+  --sans: "PP Fragment Sans", "Fragment Sans Fallback", -apple-system, system-ui, sans-serif;
+  --ui-font: var(--sans);
   --prose-font: var(--sans);
   --reading-weight: 375;
   --text-stretch: 1.07;
   --opaque-above-last-line: linear-gradient(to bottom, #000 calc(100% - 1lh), transparent 0);
-  --serif: "Suisse Works", Georgia, serif;
+  --serif: "Suisse Works", "Suisse Works Fallback", Georgia, serif;
   --serif-weight: 450;
   --heading: var(--serif);
+  --page-title-size: 3.2rem;
   --mono: "Suisse Intl Mono", "SF Mono", Menlo, monospace;
-  --prose: #353535;
   --reading-color: #454545;
   --width: 55rem;
   --measure: 50.5rem;
-  --chrome-h: 40px;
+  --menu-offset: 0.34em;
+  --menu-rule: 1.5px;
+  --chrome-h: 44px;
+  /* Match the distance between the reading and export rows after text scaling. */
+  --wrapped-row: 2.3rem;
+  --chrome-inset: clamp(10px, 3vw, 20px);
+  --icon-size: 1.2em;
   --footer-gap: 4rem;
   --radius-small: 0.4rem;
   --radius-medium: 0.7rem;
   --radius-large: 1.15rem;
 }
 
-:root:has(.post) {
-  --sans: "PP Fragment Sans", "Fragment Sans Fallback", -apple-system, system-ui, sans-serif;
-  --serif: "Suisse Works", "Suisse Works Fallback", Georgia, serif;
+@media (pointer: coarse) {
+  :root { --wrapped-row: var(--chrome-h); }
 }
 
 /* ── Reset ── */
@@ -75,10 +78,17 @@ html {
   overflow-x: clip;
 }
 
+/* Keep the viewport width constant across short and scrolling pages,
+   including browsers with space-consuming custom scrollbars. */
+@media screen {
+  html { overflow-y: scroll; scrollbar-gutter: stable; }
+  html:has(.kbar-overlay.open) { overflow-y: hidden; }
+}
+
 body {
   margin: 0;
   padding-top: var(--chrome-h);
-  font-family: var(--font);
+  font-family: var(--prose-font);
   font-weight: var(--reading-weight);
   color: var(--text);
   background: var(--bg);
@@ -88,11 +98,14 @@ body {
   flex-direction: column;
 }
 
+/* Reading metrics are inherited. Only controls and interface regions use
+   the compact face. Keep weight and size independent of this choice. */
+:where(.topbar, .site-footer, .menu-choice, .menu-action, .post-kicker, .kbar, .search-page, .sort-controls),
 button,
 input,
 select,
 textarea {
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-weight: inherit;
 }
 
@@ -105,14 +118,13 @@ textarea {
 /* Scale compact UI text vertically without changing horizontal layout. */
 :where(
   .ui-text, button:not(:has(svg, .ui-text), .sp-facet), input, select, textarea,
-  .site-name, .nav-links > a,
-  .site-footer p,
-  .page-updated, .blog-entry-meta, .search-result-date, .search-result-length, .blog-list > p, .post-meta,
-  .tag-cloud-item > span:not(.item-count), .sp-facet > span:not(.item-count),
+  .site-name,
+  .page-updated, .blog-entry-meta, .search-result-date, .search-result-context, .blog-list > p, .post-kicker, .post-meta,
+  .sp-facet > span:not(.item-count),
   .post-crossposts > span,
   .kbar-item .kbar-title, .kbar-snippet, .kbar-label:not(.count-heading), .kbar-kind,
   .filter-chip > span, .kbar-more > span:first-child,
-  #sp-count-value, .sp-count, .item-count, .count-heading > span, .ring-num,
+  #sp-count-value, .sp-count, .item-count, .count-heading > span,
   .fontlab-head strong, .fontlab-group > p
 ) {
   scale: 1 var(--text-stretch);
@@ -142,7 +154,8 @@ textarea {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: var(--link-highlight);
+  color: inherit;
 }
 
 /* ── Headings ── */
@@ -194,6 +207,13 @@ main > * {
 
 /* ── Chrome: thin green menubar + footer */
 
+/* Adapt the navigation layout while keeping labels and icons at one size. */
+.topbar, .site-footer {
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
 .topbar {
   position: fixed;
   top: 0;
@@ -203,36 +223,40 @@ main > * {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 20px;
+  container: masthead / inline-size;
+  gap: 2em;
   background: var(--accent);
   z-index: 60;
-  font-size: 1.125rem;
-  font-weight: 400;
   white-space: nowrap;
 }
 
+.site-name { margin-inline-start: var(--chrome-inset); }
+.name-short { display: none; }
+.nav-toggle { display: none; }
+
+/* The same links are inline on wide screens and a native popover on small ones. */
 .nav-links {
+  position: static;
+  margin: 0 var(--chrome-inset) 0 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  color: inherit;
+  background: var(--accent);
   display: flex;
   align-items: center;
-  gap: 1.4rem;
+  gap: clamp(10px, 3vw, 1.4rem);
 }
 
 .topbar a,
-.topbar a:hover,
 .nav-search {
   color: #fff;
   text-decoration: none;
 }
 
-.topbar a:is(:hover, :focus-visible, [aria-current]),
-.nav-search:is(:hover, :focus-visible) .ui-text {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.22em;
-}
-
 .site-footer {
-  --link-highlight: rgb(255 255 255 / 18%);
+  /* Match the link hover ink over green. WebKit darkens opaque selections. */
+  --link-highlight: color-mix(in srgb, var(--text) 50%, transparent);
   position: relative;
   z-index: 45; /* above the rail (40): the rail never draws over the footer */
   min-height: var(--chrome-h);
@@ -241,61 +265,167 @@ main > * {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
-  padding: 0 20px;
+  padding: 0 var(--chrome-inset);
   margin-top: var(--footer-gap);
   background: var(--accent);
   color: #fff;
-  font-size: 1.05rem;
-  font-weight: 400;
 }
 
 .site-footer p {
   margin: 0;
+  flex: none;
+  white-space: nowrap;
 }
 
 .site-footer p a {
   color: inherit;
-  text-decoration-thickness: 1px;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--chrome-h);
+  padding-inline: 0.5rem;
+  margin-inline: -0.5rem;
 }
 
-/* ── Links ── */
-
-a {
-  color: var(--accent);
-  /* solid rule, slightly thicker and set slightly lower than default */
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.22em;
+.site-footer .menu-action:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -3px;
 }
 
-a:hover {
-  color: color-mix(in srgb, var(--accent) 75%, black);
+/* Plain anchors are text links. Menus, icons and larger hit areas opt out.
+   Inside a .link-target, only a .text-link label receives the inline fill. */
+a { color: var(--accent); }
+
+.link-target, .menu-choice, .menu-action { text-decoration: none; }
+
+/* Gecko selects the font's inline box. An ordinary unpadded link already
+   matches it. Blink and WebKit extend selections into the line spacing. */
+@supports not (-moz-appearance: none) {
+  :root {
+    --prose-selection-mask: linear-gradient(black, black);
+  }
+}
+@media screen {
+  :root {
+    --sans-prose: "PP Fragment Sans Prose", var(--sans);
+    --glare-prose: "PP Fragment Glare Prose", "PP Fragment Glare", Georgia, serif;
+    --prose-font: var(--sans-prose);
+    --min-prose-leading: calc(1.38em + 4px);
+  }
+  /* Use the reading metrics only on headings with inline links. Normal
+     headings and controls that copy a section link keep their display face. */
+  h1 { --linked-face: var(--linked-heading, var(--heading)); }
+  :is(h2, h3, h4, h5, h6) { --linked-face: var(--linked-subheading, var(--glare-prose)); }
+  :is(h1, h2, h3, h4, h5, h6):has(a:not(.menu-choice, .menu-action, .link-target), .text-link) {
+    font-family: var(--linked-face);
+    line-height: var(--min-prose-leading);
+  }
+
+  .prose-words {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding-block: var(--link-fill-padding, 0px);
+    mask-image: var(--prose-selection-mask, none);
+  }
+
+  /* Let a shorter substitute font paint its accents and descenders outside
+     its normal inline box. The paragraph still sets the line spacing. */
+  @supports (box-decoration-break: clone) and (not (-moz-appearance: none)) {
+    .prose-words, .prose-text a, .text-link {
+      line-height: normal;
+      --link-fill-padding: max(0px, 1.34em - 1lh) max(0px, 0.67em - 0.5lh);
+    }
+  }
+
+  /* WebKit uses the original 78% / 24% metrics. Supply the difference
+     as inline padding and leave the space between selected lines clear. */
+  @supports not (box-decoration-break: clone) {
+    :root, :is(h1, h2, h3, h4, h5, h6) {
+      --link-fill-padding: 0.32em 0.04em;
+      --fill-above: 0.83em;
+      --fill-below: max(0.55em, 0.5lh + 0.04em);
+    }
+    /* Suisse Works already has a 1.30em inline box. Applying Fragment's
+       padding here would join wrapped lines and push the rule out of view. */
+    :root[data-prose-face="Suisse Works"],
+    :root:not([data-heading-face]) h1,
+    :root[data-subheading-face="Suisse Works"] :is(h2, h3, h4, h5, h6) {
+      --link-fill-padding: 0px;
+      --fill-above: 0.65em;
+      --fill-below: max(0.65em, 0.5lh);
+    }
+    :root { --min-prose-leading: 1.7em; }
+    .prose-text { padding-block: calc((1lh - 1em) / 2); }
+    /* With an inline copy control, WebKit paints the selection beside the
+       link down to the bottom of its rule. Leave that last pixel clear. */
+    p:has([data-copy]) .prose-words { clip-path: inset(-1em -1em 1px); }
+    /* The parent measures the font's natural height (1lh). The wrapped
+       label supplies the actual line spacing. Leave room for the rule in
+       taller replacement fonts. */
+    .writing-title .text-link, .prose-text { line-height: var(--min-prose-leading); }
+    .writing-title, :is(p, h1, h2, h3, h4, h5, h6):has(> .prose-text) {
+      line-height: normal;
+      --prose-block-leading: normal;
+      --half-line: calc(var(--min-prose-leading) / 2);
+      --fill-top: calc(var(--half-line) - var(--fill-above));
+      --rule-bottom: calc(var(--half-line) + var(--fill-below) + 1px);
+      &:not(:has(:focus-visible)) {
+        mask-image: repeating-linear-gradient(transparent 0 var(--fill-top),
+          black var(--fill-top) var(--rule-bottom), transparent var(--rule-bottom) var(--min-prose-leading));
+      }
+    }
+  }
 }
 
-/* Prose and footer links use a highlight that rises from the bottom. */
-.post-content a,
-.post-collection > span,
-.home-bio a,
-.home-quick-links a,
-.sidenote a,
-.home-agents a,
-.notfound-hint a,
-.site-footer p a {
+.text-link,
+a:where([href]:not(.menu-choice, .menu-action, .link-target, .icon-link,
+  [data-footnote-ref], [data-footnote-backref], .sidenote-number, :has(img, svg, video, iframe))) {
+  /* One solid edge per fragment. The browser paints the selected text
+     independently, even when the hover fill is still rising. */
+  text-decoration: none;
+  border-block-end: 1px solid var(--accent);
+  padding-block: var(--link-fill-padding, 0px);
   background-image: linear-gradient(var(--link-highlight), var(--link-highlight));
   background-repeat: no-repeat;
+  background-origin: border-box;
   background-size: 100% 0;
-  background-position: 0 100%;
+  background-position: 0% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   transition: background-size 130ms ease-out, color 120ms;
+
+  &:is(:hover, :focus-visible), .link-target:is(:hover, :focus-visible) & {
+    color: color-mix(in srgb, var(--accent), var(--text));
+    background-size: 100% 100%;
+  }
+
+  /* Trim selection only when adjacent text has matching bounds. A plain
+     anchor in arbitrary HTML keeps the surrounding native selection. */
+  &:is(.prose-text a, .text-link):not(:focus-visible, :has(img, svg, video)) {
+    mask-image: var(--prose-selection-mask, none);
+  }
 }
 
-.post-content a:hover,
-.post-collection:is(:hover, :focus-visible) > span,
-.home-bio a:hover,
-.home-quick-links a:hover,
-.sidenote a:hover,
-.home-agents a:hover,
-.notfound-hint a:hover,
-.site-footer p a:is(:hover, :focus-visible) {
-  background-size: 100% 100%;
+/* Actions always show the rule. Choices show it only while selected. */
+.menu-action {
+  color: var(--muted);
+}
+
+.menu-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.menu-action,
+.menu-choice:is([aria-current="page"], [aria-current="location"], [aria-expanded="true"], [aria-pressed="true"]),
+details[open] > summary.menu-choice,
+.search-page[data-section-active] [data-filter-prefix="@"],
+.search-page[data-tag-active] [data-filter-prefix="#"] {
+  /* When there's an arrow or icon, underline just the label. */
+  &:not(:has(> .ui-text, > .menu-label)), & > :is(.ui-text, .menu-label) {
+    text-decoration: underline var(--menu-rule);
+    text-underline-offset: var(--menu-offset);
+    text-decoration-skip-ink: none;
+  }
 }
 
 /* ── Homepage: hero — vertically centered two-column,
@@ -366,80 +496,93 @@ a:hover {
   align-items: center;
 }
 
-/* Official brand favicons: greyscale at rest, real colors on hover */
-.icon-link .brand-icon {
-  display: block;
-  filter: grayscale(1);
-  opacity: 0.55;
-  transition: filter 130ms, opacity 130ms;
-}
-
-.icon-link:is(:hover, :focus-visible) .brand-icon {
-  filter: none;
-  opacity: 1;
-}
-
 .icon-link {
+  --icon-surface: var(--bg);
   color: var(--muted);
   display: inline-flex;
   align-items: center;
   transition: color 130ms;
 }
 
+/* One ink at rest. Keep lettering and facial details distinct on both
+   surfaces and let each logo supply its own colors on hover or focus. */
+.icon-link:not(:hover, :focus-visible) .brand-icon path {
+  fill: currentColor;
+}
+
+.icon-link:not(:hover, :focus-visible) .brand-icon [data-cutout] {
+  fill: var(--icon-surface);
+}
+
+.icon-link:is(:hover, :focus-visible) [data-halo] { display: none; }
+
+.icon-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Search, footer and crossposts scale with their labels. Dense squares
+   and fine linework get the same optical correction wherever they appear. */
+.icon-link:is([data-icon="cal"], [data-icon="linkedin"]) { --icon-size: 1.05em; }
+.icon-link[data-icon="huggingface"] { --icon-size: 1.35em; }
+.icon-link[data-icon="lesswrong"] { --icon-size: 1.5em; }
+
+.nav-search svg,
 .icon-link svg {
   display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
 }
 
 .icon-link:is(:hover, :focus-visible) {
   color: var(--text);
 }
 
-.site-footer nav {
-  max-inline-size: 100%;
-}
-
 .site-footer .icon-row {
   gap: 0;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .site-footer .icon-link {
+  --icon-surface: var(--accent);
   justify-content: center;
-  inline-size: 2.5rem;
-  min-block-size: 2.5rem;
+  flex: none;
+  inline-size: var(--chrome-h);
+  min-block-size: var(--chrome-h);
   border-radius: var(--radius-small);
-  color: #fff;
+  color: var(--bg);
 }
 
-/* Square marks carry more weight than circles and open linework. */
-.site-footer :is([aria-label="Cal"], [aria-label="LinkedIn"]) svg { width: 17px; height: 17px; }
-.site-footer [aria-label="Hugging Face"] svg { width: 22px; height: 22px; }
-.site-footer [aria-label="LessWrong"] svg { width: 24px; height: 24px; }
-
-.site-footer .icon-link .brand-icon {
-  filter: none;
-  opacity: 1;
+@media (min-width: 480px) {
+  /* Align the visible mark with Search, letting its hit area use the inset. */
+  .site-footer .icon-link:last-child {
+    margin-inline-end: calc((var(--icon-size) - var(--chrome-h)) / 2);
+  }
 }
 
-.site-footer .icon-link:not(:hover, :focus-visible) .brand-icon path {
-  fill: currentColor;
-}
-
-/* Keep the Cal lettering and Hugging Face features cut out of the white mark. */
-.site-footer [aria-label="Cal"]:not(:hover, :focus-visible) .brand-icon path:last-child,
-.site-footer [aria-label="Hugging Face"]:not(:hover, :focus-visible) .brand-icon :is([fill="#FF9D00"], [fill="#32343D"], [fill="#FFAD03"]) {
-  fill: var(--accent);
-}
+.site-footer .icon-link:focus-visible { outline-color: var(--bg); }
 
 .site-footer .icon-link:is(:hover, :focus-visible) {
-  background-color: var(--bg);
+  /* Fill only the cutouts inside the hovered logo on the green footer. */
+  --icon-interior: var(--bg);
   color: var(--text);
 }
 
-@media (max-width: 640px), (pointer: coarse) {
-  .site-footer .icon-link {
-    inline-size: 44px;
-    min-block-size: 44px;
+@media (width < 480px) {
+  .site-footer {
+    /* Keep the header's outer insets, with tighter spacing between rows. */
+    flex-direction: column;
+    gap: 0;
+    padding: calc((var(--chrome-h) - var(--wrapped-row)) / 2) 0;
   }
+
+  .site-footer p a,
+  .site-footer .icon-link { min-block-size: var(--wrapped-row); }
+}
+
+@media (width < 480px) and (pointer: fine) {
+  .site-footer .icon-link { inline-size: clamp(2.1rem, 13.5vw, 2.5em); }
 }
 
 .home-bio,
@@ -451,7 +594,6 @@ a:hover {
 .home-bio,
 .home-quick-links {
   --reading-size: 1.125rem;
-  font-family: var(--prose-font);
   font-size: var(--reading-size);
   line-height: var(--reading-leading);
   font-weight: var(--reading-weight);
@@ -469,15 +611,13 @@ a:hover {
 .home-quick-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 clamp(1rem, 4vw, 1.6rem);
+  gap: 0 clamp(0.6rem, 3vw, 1.6rem);
   margin-top: 0.6rem;
 }
 
-.home-quick-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
+.home-quick-links :is(a, button) { min-block-size: 44px; }
+
+.home-quick-links button { color: var(--accent); }
 
 .selected-writing h2 {
   margin: 1.35rem 0 0.3rem;
@@ -491,13 +631,12 @@ a:hover {
   gap: 0.75rem;
   padding-block: 0.35rem;
   font-size: 1.08rem;
-  line-height: 1.45;
-  text-decoration: none;
+  line-height: max(1.6em, var(--min-prose-leading, 0px));
 }
 
-.selected-writing a:is(:hover, :focus-visible) span {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.writing-title {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .selected-writing time {
@@ -526,7 +665,7 @@ a:hover {
 
 .page-header h1 {
   font-family: var(--heading);
-  font-size: 3.2rem;
+  font-size: var(--page-title-size);
   letter-spacing: 0;
   margin: 0 0 0.4rem;
   line-height: 1.15;
@@ -534,7 +673,7 @@ a:hover {
 
 .page-updated {
   font-size: 0.9rem;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   color: var(--muted);
   margin: 0;
 }
@@ -546,7 +685,7 @@ a:hover {
 }
 
 .blog-list h1 {
-  font-size: 3.2rem;
+  font-size: var(--page-title-size);
   letter-spacing: 0;
   margin: clamp(1.5rem, 7vh, 4rem) 0 2rem;
 }
@@ -557,18 +696,16 @@ a:hover {
 }
 
 .blog-entry-link {
-  display: block;
-}
-
-.blog-entry header {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 1rem;
+  column-gap: 1rem;
 }
 
 .blog-entry h2 {
   margin: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .blog-entry h2,
@@ -581,20 +718,30 @@ a:hover {
 
 .blog-entry-meta,
 .search-result-date,
-.search-result-length {
+.search-result-score,
+.search-result-context {
   font-size: 0.9rem;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   color: var(--muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.blog-entry-meta {
+  /* The second line belongs beside the description, without pushing it down. */
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
 }
 
 .blog-entry p {
   --reading-size: 1rem;
   --reading-leading: 1.6rem;
   margin: 0.35rem 0 0;
-  color: var(--muted);
-  font-family: var(--prose-font);
+  color: var(--reading-color);
   font-size: var(--reading-size);
   line-height: var(--reading-leading);
   font-weight: var(--reading-weight);
@@ -611,18 +758,17 @@ a:hover {
 
 .tag-cloud-item {
   display: flex;
-  justify-content: space-between;
+  inline-size: fit-content;
+  max-inline-size: 100%;
   align-items: baseline;
   gap: 0.55rem;
-  padding: 0.3rem 0.6rem;
-  color: var(--text);
-  text-decoration: none;
+  padding-block: 0.3rem;
   overflow-wrap: anywhere;
 }
 
 .item-count {
   flex-shrink: 0;
-  color: color-mix(in srgb, var(--text) 38%, var(--muted));
+  color: var(--muted);
   font-size: 0.78rem;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -661,8 +807,56 @@ a:hover {
 }
 
 .post-header {
-  margin-top: clamp(2.5rem, 12vh, 7.5rem);
-  margin-bottom: 3rem;
+  margin-bottom: 1.8rem;
+}
+
+/* The title, date and tags share the same space on short and long posts.
+   Treat this as a minimum so larger text or extra lines always remain visible. */
+@media screen {
+  main:has(> .post:not(.agent-guide)) {
+    padding-block-start: clamp(1rem, 3svh, 2rem);
+  }
+
+  .post:not(.agent-guide) .post-header {
+    margin-block-end: 3.2rem;
+  }
+
+  .post:not(.agent-guide) .post-title-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-block-size: 24rem;
+    padding-block: 1rem;
+  }
+
+  /* An opening heading must not add its section margin on top of the
+     header gap, including when the outline puts the body in a grid. */
+  .post:not(.agent-guide) .post-content > :first-child {
+    margin-block-start: 0;
+  }
+}
+
+.post-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.85rem;
+  white-space: nowrap;
+  margin-block-end: 1.25rem;
+  color: var(--muted);
+  font-size: 0.97rem;
+}
+
+/* Give titles a little more width than the reading column on large screens. */
+.post-header .post-kicker + h1 {
+  align-self: center;
+  inline-size: max(100%, min(60rem, 91vw));
+  margin-block-end: 1.25rem;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .post-header h1 {
@@ -673,136 +867,173 @@ a:hover {
   line-height: 1.15;
 }
 
-.article-links {
-  display: inline-flex;
-  gap: 0.85rem;
+/* Keep the existing tablet line breaks until there's room for the full listing title size. */
+@media screen and (width > 640px) {
+  .post:not(.agent-guide) .post-header h1 {
+    font-size: clamp(3rem, 5.6vw, var(--page-title-size));
+  }
 }
 
-.paper-resources {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 1rem;
-  padding: 0 calc(0.65rem + var(--highlight-rule-width)) 0.6rem;
-  font-size: 0.97rem;
-  overflow-wrap: anywhere;
+/* Article exports */
+.article-links {
+  white-space: nowrap;
+}
+
+.pdf-link + .menu-action {
+  margin-inline-start: 0.85rem;
 }
 
 .paper-byline {
-  margin-bottom: 0.35rem;
-  font-size: 1.125rem;
+  margin-top: 2.2rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.94rem;
+  line-height: 1.55;
   overflow-wrap: anywhere;
-}
-
-.paper-byline details {
-  display: inline;
-  margin-inline-start: 0.65rem;
-  font-size: 0.97rem;
   color: var(--muted);
 }
 
-.paper-byline summary {
-  display: inline list-item;
-  list-style-position: inside;
+.paper-authors {
+  color: var(--reading-color);
+}
+
+.paper-authors > span {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.paper-authors sup {
   color: var(--accent);
-  cursor: pointer;
-  white-space: nowrap;
+  font-size: 0.72em;
+  line-height: 0;
+}
+
+.paper-affiliations {
+  columns: 18rem 2;
+  column-gap: 1.5rem;
+  padding: 0;
+  margin: 0.65rem 0 0;
+}
+
+.paper-affiliations li {
+  margin-inline-start: 1.8rem;
+  break-inside: avoid;
+}
+
+.paper-affiliations li::marker,
+.paper-contributions > span > span {
+  color: var(--accent);
+}
+
+.paper-contributions > span {
+  display: block;
+  padding-inline-start: 0.8em;
+  text-indent: -0.8em;
+  text-wrap: balance;
 }
 
 .paper-byline p {
-  margin: 0.35rem 0;
+  margin: 0.65rem 0 0;
   white-space: pre-line;
 }
 
-.post-meta {
+.post-meta,
+.post-reading,
+.post-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 1.1rem;
-  overflow: clip;
-  overflow-clip-margin: 4px;
+  gap: 0.25rem 1rem;
+}
+
+.post-reading {
+  justify-content: center;
+}
+
+.post-meta {
   font-size: 0.97rem;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   color: var(--muted);
 }
 
-/* The separator sits in the gap, clipped at the start of each new line. */
+.post:not(.agent-guide) .post-meta {
+  padding-block: 0.8rem;
+  border-block: 1px solid var(--border);
+}
+
 .post-meta > * {
-  position: relative;
   white-space: nowrap;
 }
 
-.post-meta > * + *::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  inset-inline-start: calc(-0.55rem - 1px);
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: var(--muted);
+.post-actions {
+  margin-inline-start: auto;
 }
 
-.post-action {
+.home-quick-links button, .export-action {
   border: 0;
   padding: 0;
   background: none;
-  color: var(--accent);
   font: inherit;
-  text-decoration: underline 1px;
-  text-underline-offset: 0.22em;
   cursor: pointer;
   scale: none;
 }
 
-.post-action:is(:hover, :focus-visible) {
-  color: var(--text);
+.home-quick-links :is(a, button),
+.export-action:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24em;
+}
+
+.home-quick-links svg,
+.export-action svg {
+  flex: none;
+  width: 0.86em;
+  height: 0.86em;
+}
+
+@media (pointer: coarse) {
+  .export-action { min-block-size: 44px; }
+  .post-actions button.export-action { min-inline-size: 44px; justify-content: center; }
 }
 
 .post-collection {
   display: inline-flex;
   align-items: center;
-  text-decoration-thickness: 1px;
 }
 
 .post-header .tags {
-  --tag-inset: 0.45rem;
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 0.2rem;
-  margin-block-start: 0.2rem;
-  margin-inline-start: calc(-1 * (var(--tag-inset) + var(--highlight-rule-width)));
+  gap: 0.2rem 1.1rem;
+  margin-block-end: 1.25rem;
 }
 
 .post-header .tags a {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
-  color: #63746b;
   font-size: 0.875rem;
   overflow-wrap: anywhere;
-  text-decoration: none;
-}
-
-.post-header .tags span {
-  border-inline-start: var(--highlight-rule-width) solid transparent;
-  padding-inline: var(--tag-inset);
 }
 
 @media (max-width: 640px), (pointer: coarse) {
-  .post-header .tags a { min-width: 44px; min-height: 44px; }
-  .post-header .tags { margin-block-start: 0; row-gap: 0; }
+  .post-header .tags a { min-width: 44px; min-height: var(--wrapped-row); justify-content: center; }
+  .post-header .tags { row-gap: 0; }
 }
 
 /* ── Post content ── */
 
 .post-content {
   --reading-size: 1.2rem;
-  font-family: var(--prose-font);
   font-size: 1.28rem;
   line-height: 1.4;
-  color: var(--prose);
+  /* Nested prose and table cells inherit the same ink as body paragraphs. */
+  color: var(--reading-color);
 }
+
+.post-content h1 { color: var(--text); }
 
 .post-content :is(h2, h3, h4, h5, h6) {
   margin-bottom: 0.7rem;
@@ -844,7 +1075,7 @@ a:hover {
 }
 
 :root[data-prose-preview="light"] {
-  --reading-color: var(--prose);
+  --reading-color: var(--text);
 }
 
 :root[data-prose-preview="light"] :is(.home-bio, .home-quick-links, .post-content) {
@@ -861,8 +1092,9 @@ a:hover {
   font-weight: var(--reading-weight);
 }
 
-.post-content > :where(p, ul, ol, dl) {
-  color: var(--reading-color);
+/* Rows have their own leading and never paint inline link fills. */
+:where(.blog-entry-link > p, .outline-label, .sp-line) {
+  --prose-block-leading: var(--reading-leading);
 }
 
 /* Enlarge the text and wrapping width, then undo only the horizontal scaling. */
@@ -879,7 +1111,7 @@ a:hover {
 ):not(:has(img, video, iframe, pre, table, .katex-display)) {
   width: calc(100% * var(--text-stretch));
   font-size: calc(var(--reading-size) * var(--text-stretch));
-  line-height: var(--reading-leading);
+  line-height: var(--prose-block-leading, max(var(--reading-leading), var(--min-prose-leading, 0px)));
   transform: scaleX(calc(1 / var(--text-stretch)));
   transform-origin: left;
 }
@@ -905,7 +1137,7 @@ a:hover {
 .post-content blockquote {
   margin: 1.5rem 0;
   padding: 0.7rem 1.1rem;
-  color: color-mix(in srgb, var(--text) 35%, var(--muted));
+  color: inherit;
   font-style: italic;
 }
 
@@ -919,7 +1151,7 @@ a:hover {
 
 .post-content hr {
   border: none;
-  border-top: 1px solid var(--accent);
+  border-top: 1px solid var(--border);
   margin: 2.5rem 0;
 }
 
@@ -928,7 +1160,6 @@ a:hover {
   --reading-leading: calc(var(--reading-size) * 1.4);
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--font);
   font-size: var(--reading-size);
   margin: 1.2rem 0;
 }
@@ -950,11 +1181,6 @@ a:hover {
 }
 
 .post-content th {
-  /* header underline: darker than row lines, but neutral — no green */
-  border-bottom-color: #cfcfcf;
-}
-
-.post-content th {
   font-weight: 500;
   --reading-size: 0.82rem;
   font-size: var(--reading-size);
@@ -972,7 +1198,7 @@ a:hover {
   font-size: 0.88em;
   overflow-wrap: anywhere;
   padding: 0.12rem 0.3rem;
-  background: var(--code-bg);
+  background: var(--ruled-highlight);
   border-radius: var(--radius-small);
 }
 
@@ -1110,7 +1336,6 @@ a:hover {
 .post-content figcaption {
   --reading-size: 0.9rem;
   --reading-leading: calc(var(--reading-size) * 1.5);
-  font-family: var(--font);
   font-size: var(--reading-size);
   line-height: 1.5;
   color: var(--muted);
@@ -1123,7 +1348,7 @@ a:hover {
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-medium);
-  background: #000;
+  background: var(--text);
 }
 
 /* Responsive external embeds (YouTube etc.) */
@@ -1199,20 +1424,19 @@ a:hover {
   --reading-leading: calc(var(--reading-size) * 1.4);
   margin-top: 3rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--accent);
+  border-top: 1px solid var(--border);
   font-size: var(--reading-size);
   color: var(--muted);
 }
 
-.post-content :is(section[data-footnotes], section.footnotes) > ol {
+.post-content :is(section[data-footnotes], section.footnotes) > [role="list"] {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.8em var(--note-column-gap);
-  padding: 0;
-  list-style: none;
+  margin: 1rem 0;
 }
 
-.post-content :is(section[data-footnotes], section.footnotes) > ol > li {
+.post-content :is(section[data-footnotes], section.footnotes) > [role="list"] > [role="listitem"] {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
@@ -1225,7 +1449,7 @@ a:hover {
 .footnote-body > :first-child { margin-block-start: 0; }
 .footnote-body > :last-child { margin-block-end: 0; }
 
-.post-content :is(a[data-footnote-backref], .sidenote-number) {
+.post-content :is(a[data-footnote-backref], .sidenote-number, .inline-note-number) {
   display: inline-block;
   justify-self: start;
   font-size: var(--note-marker-size);
@@ -1233,21 +1457,17 @@ a:hover {
   border-inline-start: var(--highlight-rule-width) solid transparent;
   background: none;
   color: var(--text);
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
   text-align: center;
   text-decoration: none;
 }
 
-.post-content :is(a[data-footnote-backref], .sidenote-number):is(:hover, :focus-visible) {
-  text-decoration: underline;
-}
-
 .post-content a[data-footnote-ref] {
   position: relative;
   font-size: 0.75em;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-weight: 500;
   color: inherit;
   background: none;
@@ -1258,19 +1478,49 @@ a:hover {
   line-height: 1;
 }
 
-.post-content a[data-footnote-ref]:is(:hover, :focus-visible, [data-note-active]) {
-  color: var(--text);
-  background-color: var(--ruled-highlight);
-  border-block-end-color: var(--accent);
+.post-content :is(a[data-footnote-ref], a[data-footnote-backref], .sidenote-number, .inline-note > button) {
+  -webkit-tap-highlight-color: var(--link-highlight);
 }
 
-/* Touch browsers can keep :hover set after a tap. */
-@media (hover: none) {
-  .post-content a[data-footnote-ref]:hover:not(:focus-visible, [data-note-active]) {
-    color: inherit;
-    background-color: transparent;
-    border-block-end-color: transparent;
+/* Pair a sidenote with its reference and briefly mark jump destinations. */
+@media screen {
+  .post-content a[data-footnote-ref][data-note-active]:not(:focus-visible) {
+    background-color: var(--ruled-highlight);
   }
+
+  .post-content a[data-footnote-ref][aria-expanded="true"] {
+    background-color: var(--ruled-highlight);
+    border-block-end-color: var(--accent);
+  }
+
+  .post-content a[data-footnote-ref]:target {
+    animation: flashTarget 1.6s ease-out;
+  }
+}
+
+/* Keep the transparent borders in place so hover never shifts the text. */
+@media screen and (hover: hover) {
+  .post-content a[data-footnote-ref]:hover {
+    background-color: var(--ruled-highlight);
+    border-block-end-color: var(--accent);
+  }
+
+  .post-content [role="listitem"]:hover > a[data-footnote-backref] {
+    background-color: var(--ruled-highlight);
+    border-inline-start-color: var(--accent);
+  }
+}
+
+.post-content :is(a[data-footnote-ref], a[data-footnote-backref], .sidenote-number, .inline-note > button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Fragment navigation can focus the superscript automatically. Mark that
+   destination with the same green edge as the corresponding note number. */
+.post-content a[data-footnote-ref]:target:focus-visible {
+  outline-color: transparent;
+  box-shadow: -2px 0 var(--accent);
 }
 
 /* Enlarge the tap target without shifting the surrounding line. */
@@ -1282,34 +1532,32 @@ a:hover {
 
 .inline-note {
   --reading-size: 1rem;
-  --reading-leading: calc(var(--reading-size) * 1.45);
+  --reading-leading: 1.75rem;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: max-content minmax(0, 1fr) 36px;
   align-items: baseline;
-  column-gap: 0.8rem;
-  margin-block: 1rem;
-  padding: 0.9rem 0.7rem;
-  border-inline-start: var(--highlight-rule-width) solid var(--accent);
-  border-radius: 0 var(--radius-small) var(--radius-small) 0;
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
-  color: var(--text);
+  column-gap: var(--note-column-gap);
+  margin-block: 1.2rem;
+  color: var(--muted);
   font-size: var(--reading-size);
-  line-height: 1.45;
+  line-height: var(--reading-leading);
   overflow-wrap: anywhere;
 }
 
-.inline-note > span {
-  color: var(--accent);
-  font-weight: 500;
-}
-
 .inline-note > button {
-  margin: -0.65rem;
-  padding: 0.65rem;
+  /* Center the full tap target on the first line of the note. */
+  align-self: start;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-block: calc((var(--reading-leading) - 44px) / 2);
+  padding: 0;
+  scale: none;
   border: 0;
   background: none;
   color: inherit;
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -1350,7 +1598,6 @@ a:hover {
   position: absolute;
   left: var(--note-gutter);
   right: var(--note-edge);
-  font-family: var(--prose-font);
   font-size: var(--reading-size);
   line-height: 1.5;
   color: var(--muted);
@@ -1361,7 +1608,7 @@ a:hover {
   overflow-wrap: break-word;
 }
 
-.post-content a[data-footnote-backref],
+.post-content .inline-note > .inline-note-number,
 .sidenote[data-note-active] > .sidenote-number {
   border-inline-start-color: var(--accent);
   background-color: var(--ruled-highlight);
@@ -1402,7 +1649,7 @@ a:hover {
   z-index: 35;
   color: var(--text);
   background: var(--bg);
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--reading-size);
   line-height: 1.45;
 }
@@ -1432,17 +1679,17 @@ a:hover {
 .article-outline progress {
   position: absolute;
   inset-inline-start: 0;
-  /* Straddle the summary’s 1px bottom border by one pixel on each side. */
+  /* Center the full track on the title divider. The fill shares its height. */
   top: calc(var(--outline-header-height) - 2px);
   width: 100%;
   height: 3px;
   appearance: none;
   pointer-events: none;
   border: 0;
-  background: transparent;
+  background: var(--border);
   color: var(--accent);
 }
-.article-outline progress::-webkit-progress-bar { background: transparent; }
+.article-outline progress::-webkit-progress-bar { background: inherit; }
 .article-outline progress::-webkit-progress-value { background: var(--accent); }
 .article-outline progress::-moz-progress-bar { background: var(--accent); }
 
@@ -1477,7 +1724,7 @@ a:hover {
   padding: 0.35rem 0.5rem;
   font-family: var(--prose-font);
   font-weight: var(--reading-weight);
-  color: var(--search-muted, #686e6a);
+  color: var(--muted);
   text-decoration: none;
   overflow-wrap: anywhere;
   overflow: clip;
@@ -1551,10 +1798,25 @@ a:hover {
     .article-outline:not([data-ready]) { display: none; }
     .article-outline + .post-content > :first-child { margin-block-start: 0; }
   }
+  /* Mask overhanging bullets at the sides, ending at the progress bar. */
+  .article-outline[data-ready] details[open] {
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    background: var(--bg);
+  }
+  /* The side borders share the title divider and progress bar's outer edges. */
+  .outline-scroll {
+    border-inline: 1px solid var(--border);
+  }
+  /* The sticky bar reserves one closed row. The list and progress overflow
+     together, keeping the track outside the scrollable area. */
   .article-outline[data-ready] .outline-scroll {
-    position: absolute;
-    inset-inline: 0;
-    inset-block-start: var(--outline-header-height, 40px);
+    max-height: min(50dvh, calc(100dvh - var(--chrome-h) - var(--outline-header-height, 40px) - 3px));
+    border-block-end: 0;
+  }
+  .article-outline[data-ready] details[open] + progress:not([hidden]) {
+    position: static;
+    display: block;
   }
 
   /* The expanded title may wrap. Keep the activation line and anchor offsets
@@ -1576,13 +1838,20 @@ a:hover {
 
 /* ── Search palette ── */
 
+.nav-search svg {
+  flex: none;
+  /* Center the lens on the label, accounting for the handle. */
+  transform: translateY(-0.08em);
+}
+
 .nav-search {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.22em;
   background: none;
   border: none;
   font-size: inherit;
+  line-height: inherit;
   padding: 0;
   cursor: pointer;
 }
@@ -1612,20 +1881,13 @@ a:hover {
 .kbar,
 .search-page,
 .sort-controls {
-  --search-muted: #686e6a;
   --search-control-size: 0.84rem;
   --search-option-gap: 0.6rem;
 }
 
 .kbar,
 .search-page {
-  --search-border: #c8ceca;
-  --search-hover: color-mix(in srgb, var(--accent) 4.5%, var(--bg));
   --search-highlight: color-mix(in srgb, var(--accent) var(--highlight-strength), transparent);
-}
-
-.kbar,
-.search-page {
   --search-input-size: max(16px, 1.125rem);
 }
 
@@ -1648,6 +1910,11 @@ a:hover {
   flex-direction: column;
 }
 
+.kbar-inputrow,
+.sp-inputrow {
+  container: search-field / inline-size;
+}
+
 .kbar-inputrow {
   display: flex;
   flex-wrap: wrap;
@@ -1666,6 +1933,11 @@ a:hover {
   display: contents;
 }
 
+.filter-chip,
+.kbar-match-glyph {
+  min-block-size: 1.65rem;
+}
+
 .filter-chip {
   --remove-size: 1.55rem;
   --chip-inset: calc(0.12rem + (var(--remove-size) - 0.5em) / 2);
@@ -1676,7 +1948,6 @@ a:hover {
   font-size: var(--search-input-size);
   line-height: 1.25;
   padding-inline: var(--chip-inset);
-  min-block-size: 1.65rem;
   white-space: nowrap;
   max-width: 100%;
 }
@@ -1698,7 +1969,7 @@ a:hover {
   background: none;
   border: none;
   border-radius: var(--radius-small);
-  color: var(--search-muted);
+  color: var(--muted);
   cursor: pointer;
   flex-shrink: 0;
   font-size: 1rem;
@@ -1708,8 +1979,16 @@ a:hover {
   line-height: 1;
 }
 
-.kbar-chip button:hover {
-  color: var(--accent);
+.kbar-chip button:is(:hover, :focus-visible, :active) {
+  color: var(--text);
+}
+
+/* The palette's entire chip is a removal target. Keep its × as the cue. */
+.kbar-chiprow .kbar-chip { position: relative; }
+.kbar-chiprow .kbar-chip button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .kbar-progress {
@@ -1739,7 +2018,7 @@ a:hover {
   background: color-mix(in srgb, var(--text) 5%, var(--bg));
   font-size: 0.84rem;
   line-height: 1.55;
-  color: var(--search-muted);
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -1747,11 +2026,25 @@ a:hover {
   margin-inline: 1.05rem;
 }
 
+.search-message .ui-text:has(.link-target) {
+  text-wrap: balance;
+}
+
+.search-message .link-target {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  scale: none;
+  cursor: pointer;
+}
+
 .kbar-input {
   border: none;
   outline: none;
   background: transparent;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--search-input-size);
   color: var(--text);
   padding: 0;
@@ -1759,8 +2052,21 @@ a:hover {
   min-width: 10rem;
 }
 
-.kbar-input::placeholder {
-  color: var(--search-muted);
+.kbar-input,
+.sp-input {
+  caret-color: var(--accent);
+}
+
+.kbar-input::placeholder,
+.sp-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Both hints start with a thin space. Let the empty caret use the gutter
+   so the hint, typed query and wrapped control labels share a left edge. */
+:is(.kbar-input, .sp-input):placeholder-shown {
+  translate: -0.2em;
 }
 
 .kbar-close {
@@ -1792,7 +2098,7 @@ a:hover {
 .kbar-label {
   padding: 0.4rem 0.6rem 0.15rem;
   font-size: 0.75rem;
-  color: var(--search-muted);
+  color: var(--muted);
 }
 
 .kbar-item:has(.search-result-date) {
@@ -1810,10 +2116,10 @@ a:hover {
   padding: 0 0.28rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: 0.68rem;
   line-height: 1;
-  color: var(--search-muted);
+  color: var(--muted);
 }
 
 .kbar-key svg {
@@ -1859,7 +2165,7 @@ a:hover {
 .kbar-snippet {
   display: block;
   font-size: 0.8rem;
-  color: var(--search-muted);
+  color: var(--reading-color);
   white-space: nowrap;
   overflow: hidden;
   margin-top: 0.1rem;
@@ -1871,46 +2177,6 @@ a:hover {
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.kbar-conf {
-  flex-shrink: 0;
-  width: 30px;
-}
-
-.kbar-conf svg {
-  display: block;
-  width: 100%;
-}
-
-.kbar-conf circle {
-  fill: none;
-  stroke-width: 1.5;
-}
-
-.kbar-conf .ring-bg {
-  stroke: var(--border);
-}
-
-.kbar-conf .ring-fg {
-  stroke: var(--accent);
-  stroke-linecap: round;
-}
-
-.kbar-item.active .ring-bg {
-  stroke: color-mix(in srgb, var(--search-muted) 75%, var(--search-border));
-}
-
-.kbar-item.active .ring-fg {
-  stroke-width: 1.8;
-}
-
-.kbar-conf .ring-num {
-  transform-box: fill-box;
-  transform-origin: center;
-  fill: var(--text);
-  font-size: 8.5px;
-  font-variant-numeric: tabular-nums;
 }
 
 .kbar-more {
@@ -1930,7 +2196,7 @@ a:hover {
 }
 
 .search-page h1 {
-  font-size: 3.2rem;
+  font-size: var(--page-title-size);
   line-height: 1.15;
   margin: 0 0 1.35rem;
 }
@@ -1941,7 +2207,7 @@ a:hover {
   align-items: center;
   gap: 0.35rem;
   min-height: 3.4rem;
-  border: 1px solid var(--search-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-medium);
   padding: 0.6rem 0.9rem;
 }
@@ -1959,17 +2225,14 @@ a:hover {
   border: none;
   border-radius: 0;
   background: transparent;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--search-input-size);
   color: var(--text);
   padding: 0.1rem 0;
   outline: none;
   flex: 1;
-  min-width: 10rem;
-}
-
-.sp-input::placeholder {
-  color: var(--search-muted);
+  min-width: min(10rem, 100%);
+  max-width: 100%;
 }
 
 .sp-results-bar {
@@ -1999,7 +2262,7 @@ a:hover {
   display: grid;
   flex: none;
   font-size: 0.82rem;
-  color: var(--search-muted);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -2007,6 +2270,15 @@ a:hover {
 #sp-count-value,
 #sp-count-measure {
   grid-area: 1 / 1;
+}
+
+/* Preserve the toolbar baseline until the result count is known. */
+#sp-count-value:empty::before {
+  content: "\00a0";
+}
+
+.sp-layout:has(#sp-results[aria-busy="true"]:empty) #sp-facets .item-count {
+  visibility: hidden;
 }
 
 #sp-count-measure {
@@ -2047,9 +2319,9 @@ a:hover {
   background: none;
   border: none;
   padding: 0;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--search-control-size);
-  color: var(--search-muted);
+  color: var(--muted);
   cursor: pointer;
 }
 
@@ -2059,7 +2331,7 @@ a:hover {
   align-items: center;
   gap: 0.35rem var(--search-option-gap);
   font-size: var(--search-control-size);
-  color: var(--search-muted);
+  color: var(--muted);
   white-space: nowrap;
 }
 
@@ -2075,7 +2347,7 @@ a:hover {
   background: none;
   border: none;
   padding: 0;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: 0.72rem;
   color: var(--muted);
   cursor: pointer;
@@ -2137,12 +2409,12 @@ a:hover {
   top: calc(var(--chrome-h) + 1rem);
 }
 
-.sp-layout > #sp-facets {
+.sp-layout > #sp-facets:not([role="listbox"]) {
   max-inline-size: calc(var(--sp-rail-content-width, 100%) + 0.5rem);
 }
 
 /* Keep the desktop loading message in the results column until its filters arrive. */
-.sp-layout:has(#sp-message[data-kind="loading"]) > #sp-facets[hidden] {
+.sp-layout:has(#sp-message[data-kind="loading"]) > #sp-facets[hidden]:not([role="listbox"]) {
   display: block;
   visibility: hidden;
 }
@@ -2206,14 +2478,6 @@ a:hover {
 .search-page[data-section-active] [data-filter-prefix="@"],
 .search-page[data-tag-active] [data-filter-prefix="#"] {
   color: var(--accent);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.24em;
-}
-
-.search-page .sp-filter-shortcuts button:focus-visible {
-  text-decoration: underline double var(--accent);
-  text-underline-offset: 0.24em;
 }
 
 @media (pointer: coarse) {
@@ -2244,9 +2508,9 @@ a:hover {
   background: none;
   border: none;
   padding: 0.25rem 0.4rem;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: 0.82rem;
-  color: var(--search-muted);
+  color: var(--muted);
   cursor: pointer;
   text-align: left;
 }
@@ -2256,8 +2520,7 @@ a:hover {
 }
 
 .kbar-item,
-.sp-facet,
-.tag-cloud-item {
+.sp-facet {
   border-inline-start: var(--highlight-rule-width) solid transparent;
 }
 
@@ -2285,13 +2548,11 @@ a:hover {
   outline: none;
 }
 
-/* Undivided rows and ruled content use a fill with the bar. */
+/* Applied filters and undivided rows use a left rule. */
 .ruled-highlight,
-.post-header .tags a:is(:hover, :focus-visible, :active) > span,
 :where(.post-content blockquote),
 .kbar-item.active,
-.sp-facet:is(.prefix-match, .active, :hover, :focus-visible),
-.tag-cloud-item:is(:hover, :focus-visible) {
+.sp-facet:is(.prefix-match, .active, :hover, :focus-visible) {
   border-inline-start: var(--highlight-rule-width) solid var(--accent);
   border-radius: 0;
   background-color: var(--ruled-highlight);
@@ -2299,8 +2560,7 @@ a:hover {
 }
 
 .sp-facet:is(.prefix-match, .active, :hover, :focus-visible) .item-count,
-.tag-cloud-item:is(:hover, :focus-visible) .item-count,
-.kbar-item.active :is(.kbar-snippet, .kbar-crumb, .item-count, .kbar-kind, .search-result-date) {
+.kbar-item.active :is(.kbar-snippet, .kbar-crumb, .item-count, .kbar-kind, .search-result-date, .search-result-score) {
   color: inherit;
 }
 
@@ -2339,7 +2599,7 @@ a:hover {
   align-items: baseline;
   justify-content: center;
   gap: 0.25rem 0.45rem;
-  color: var(--search-muted);
+  color: var(--muted);
   font-size: var(--search-control-size);
 }
 
@@ -2354,7 +2614,7 @@ a:hover {
   font-family: var(--prose-font);
   display: block;
   font-size: 0.85rem;
-  color: var(--search-muted);
+  color: var(--reading-color);
   margin-top: 0.3rem;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -2365,7 +2625,7 @@ a:hover {
   background: var(--search-highlight);
   color: var(--text);
   border-radius: 0;
-  padding: 0 1px;
+  padding: 0.1em 1px;
 }
 
 .sp-preview {
@@ -2378,7 +2638,7 @@ a:hover {
 .kbar-modes {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.35rem var(--search-option-gap);
   flex-wrap: wrap;
   max-inline-size: 100%;
 }
@@ -2392,12 +2652,18 @@ a:hover {
   min-height: 1.85rem;
   padding: 0.1rem 1.05rem 0.35rem;
   border-bottom: 1px solid var(--border);
-  color: var(--search-muted);
+  color: var(--muted);
   font-size: 0.78rem;
 }
 
 #sp-modes {
   display: contents;
+}
+
+.kbar-mode-group button,
+.sp-filter-shortcuts button {
+  text-align: start;
+  overflow-wrap: anywhere;
 }
 
 .sp-disclosure {
@@ -2425,11 +2691,13 @@ a:hover {
 .kbar-options:not([hidden]) {
   display: inline-flex;
   align-items: center;
-  gap: 0.1rem;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  gap: 0.35rem 0.3rem;
 }
 
 .kbar-mode-group {
-  gap: var(--search-option-gap);
+  column-gap: var(--search-option-gap);
 }
 
 .kbar-mode-group .kbar-mode,
@@ -2437,10 +2705,22 @@ a:hover {
   padding-inline: 0;
 }
 
-.kbar-options:not([hidden]) + .kbar-mode-group::before {
-  content: "";
-  block-size: 1.05rem;
-  border-inline-start: 1px solid var(--border);
+/* Use the space inside the field, including the palette's close-button
+   allowance. Keep the divider between groups, never before a new line. */
+@container search-field (width >= 17.25rem) {
+  .kbar-options:not([hidden]) + .kbar-mode-group::before {
+    content: "";
+    block-size: 1.05rem;
+    border-inline-start: 1px solid var(--border);
+  }
+}
+
+@container search-field (width < 17.25rem) {
+  .kbar-modes:has(.kbar-options:not([hidden])) {
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 @media (min-width: 561px) and (max-width: 800px) {
@@ -2494,59 +2774,66 @@ a:hover {
       field-sizing: content;
       flex-basis: auto;
       min-width: min(4.25rem, 100%);
-      max-width: 100%;
     }
-  }
-
-  .sp-layout {
-    display: block;
-    margin-top: 0.3rem;
-  }
-
-  .sp-inputrow button:focus-visible,
-  .sp-filter-shortcuts button:focus-visible {
-    outline: none;
-    text-decoration: underline double var(--accent);
-    text-underline-offset: 0.24em;
   }
 }
 
 .search-page[data-filter-suggestions] .sp-query-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  column-gap: 0.5rem;
   margin-top: 0.25rem;
   border-bottom: 1px solid var(--border);
 }
 
-.search-page[data-filter-suggestions] .sp-filter-shortcuts {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
+/* The shortcuts already divide the query from a prompt with no results toolbar. */
+.search-page[data-filter-suggestions] .sp-results-bar[hidden] + #sp-message {
+  border-block-start: 0;
 }
 
-.search-page:has(.sp-results-footer .sp-status) .sp-filter-shortcuts {
-  margin-inline-start: auto;
+.search-page[data-filter-suggestions] .sp-filter-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+}
+
+.sp-filter-shortcuts .kbar-mode {
+  padding-inline: 0;
+}
+
+/* Overlay results in the same grid cell. An empty page still reserves enough
+   space for the menu above the footer, even with the keyboard open. */
+.search-page[data-filter-suggestions] .sp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  margin-top: 0;
+}
+
+.search-page[data-filter-suggestions] .sp-main {
+  grid-area: 1 / 1;
+  padding-block-start: 0.3rem;
 }
 
 #sp-facets[role="listbox"] {
+  --option-height: 36px;
+  grid-area: 1 / 1;
   position: static;
+  z-index: 1;
   width: 100%;
-  margin-top: 0.3rem;
-  border-block-end: 1px solid var(--border);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-block-start: 0;
 }
 
 #sp-facets[role="listbox"] #sp-facet-list {
-  max-height: min(12rem, 32dvh);
+  max-height: min(calc(5 * var(--option-height)), 32dvh);
   overflow-y: auto;
   overscroll-behavior-y: contain;
 }
 
 #sp-facets[role="listbox"] .sp-facet {
   align-items: center;
-  min-height: 36px;
+  min-height: var(--option-height);
   padding-inline: 0.7rem;
   font-size: var(--search-control-size);
 }
@@ -2554,7 +2841,7 @@ a:hover {
 #sp-facets[role="listbox"] .sp-facet.prefix-match:not(.filter-cursor, :focus-visible) {
   border-inline-start-color: transparent;
   background-color: transparent;
-  color: var(--search-muted);
+  color: var(--muted);
 }
 
 #sp-facets[role="listbox"] .filter-cursor > span:not(.item-count) {
@@ -2578,7 +2865,7 @@ a:hover {
   border: none;
   min-height: 1.85rem;
   font-size: var(--search-control-size);
-  color: var(--search-muted);
+  color: var(--muted);
   cursor: pointer;
 }
 
@@ -2594,27 +2881,9 @@ a:hover {
   block-size: 100%;
 }
 
-.kbar-mode:hover,
-.sp-view button:hover {
-  color: var(--text);
-}
-
 .sp-view button[aria-pressed="true"],
 .kbar-mode:is([aria-pressed="true"], [aria-current="page"]) {
   color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 0.24em;
-  text-decoration-thickness: 1px;
-}
-
-.sort-controls button[aria-pressed="true"] {
-  text-decoration-line: none;
-}
-
-.sort-controls button[aria-pressed="true"] > .ui-text {
-  text-decoration-line: underline;
-  text-decoration-skip-ink: none;
-  text-underline-offset: 0.32em;
 }
 
 .kbar-options .kbar-mode {
@@ -2623,7 +2892,7 @@ a:hover {
   min-inline-size: 28px;
   padding: 0;
   scale: none;
-  color: var(--search-muted);
+  color: var(--muted);
   text-decoration: none;
   line-height: 1;
 }
@@ -2632,8 +2901,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 26px;
-  min-block-size: 26px;
+  inline-size: max(28px, 1.9rem);
   white-space: nowrap;
   font-size: max(1rem, 14px);
 }
@@ -2652,8 +2920,9 @@ a:hover {
   color: var(--text);
 }
 
+/* Keep the filter tint, with the selection rule below the symbol. */
 .kbar-options .kbar-mode[aria-pressed="true"] .kbar-match-glyph {
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  background-color: var(--ruled-highlight);
   box-shadow: inset 0 calc(-1 * var(--highlight-rule-width)) var(--accent);
 }
 
@@ -2681,10 +2950,14 @@ a:hover {
   outline-offset: 1px;
 }
 
-.sp-facet:focus-visible,
-.tag-cloud-item:focus-visible {
+.sp-facet:focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
+}
+
+:is(.tag-cloud-item, .post-header .tags a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .sp-item-link {
@@ -2736,25 +3009,14 @@ a:hover {
   align-items: center;
   gap: 0.35rem 0.9rem;
   font-size: 0.72rem;
-  color: var(--search-muted);
+  color: var(--muted);
 }
 
 .kbar-full-search {
   margin-inline-start: auto;
   border-radius: var(--radius-small);
-  color: var(--accent);
-  text-decoration: none;
   font-size: 0.82rem;
   white-space: nowrap;
-}
-
-.kbar-full-search:hover {
-  text-decoration: underline;
-}
-
-.kbar-full-search:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 3px;
 }
 
 .kbar-full-search > [aria-hidden] {
@@ -2767,6 +3029,8 @@ a:hover {
   gap: 0.3rem;
 }
 
+.kbar-complete[hidden],
+.kbar:not(:has(.kbar-input:focus)) .kbar-complete,
 .kbar:has(.kbar-results:empty) .kbar-row-hint {
   display: none;
 }
@@ -2802,10 +3066,6 @@ a:hover {
     grid-area: 1 / 2;
   }
 
-  .kbar-item .search-result-date {
-    color: var(--search-muted);
-  }
-
   .search-page h1 {
     font-size: 2.45rem;
   }
@@ -2833,10 +3093,10 @@ a:hover {
     display: block;
     scale: 1 var(--text-stretch);
     margin-block-start: 0.2rem;
-    font-family: var(--font);
+    font-family: var(--ui-font);
     font-weight: var(--reading-weight);
     font-size: 0.94rem;
-    color: var(--search-muted);
+    color: var(--muted);
     line-height: 1.4;
   }
 
@@ -2846,10 +3106,6 @@ a:hover {
     align-items: center;
     column-gap: 0.75rem;
     margin-top: 0.25rem;
-  }
-
-  .sp-item :is(.search-result-date, .search-result-length) {
-    color: var(--search-muted);
   }
 
   .sp-line {
@@ -2876,7 +3132,7 @@ a:hover {
     margin-inline-start: var(--highlight-rule-width);
     border: none;
     background: none;
-    color: var(--search-muted);
+    color: var(--muted);
     font-size: 0.88rem;
     cursor: pointer;
   }
@@ -2888,10 +3144,6 @@ a:hover {
 }
 
 @media (max-width: 640px), (pointer: coarse) {
-  :root {
-    --chrome-h: 44px;
-  }
-
   .nav-links a,
   .nav-search {
     display: inline-flex;
@@ -2919,7 +3171,7 @@ a:hover {
     flex-shrink: 0;
     --close-reserve: 2.45rem;
     padding-inline-end: calc(1.05rem + var(--close-reserve));
-    max-block-size: max(3.5rem, min(8rem, calc(var(--kbar-viewport-height) * 0.38)));
+    max-block-size: max(3.5rem, min(9rem, calc(var(--kbar-viewport-height) * 0.38)));
     overflow-y: auto;
   }
 
@@ -2938,6 +3190,7 @@ a:hover {
   .kbar-close {
     display: grid;
     place-items: center;
+    font-size: 17px;
     position: absolute;
     inset-block-start: 0.18rem;
     inset-inline-end: 0.35rem;
@@ -2947,7 +3200,7 @@ a:hover {
     border: 0;
     border-radius: var(--radius-medium);
     background: transparent;
-    color: var(--search-muted);
+    color: var(--muted);
     cursor: pointer;
   }
 
@@ -2978,9 +3231,28 @@ a:hover {
   }
 
   .kbar-mode,
+  .kbar-match-glyph,
   .sp-view button,
   .kbar-chip button {
     min-block-size: 36px;
+  }
+
+  /* Align the letters with the query when Pattern controls wrap. The
+     button keeps its touch target and the tint pads both sides of the text. */
+  :is(.sp-inputrow, .kbar-inputrow):has(.kbar-options:not([hidden])) {
+    --match-pad: 0.6rem;
+    column-gap: calc(0.35rem + var(--match-pad));
+  }
+  .kbar-options {
+    margin-inline-start: calc(-1 * var(--match-pad));
+  }
+  .kbar-options .kbar-mode {
+    min-inline-size: 36px;
+    justify-items: start;
+  }
+  .kbar-match-glyph {
+    inline-size: max-content;
+    padding-inline: var(--match-pad);
   }
 
   .filter-chip {
@@ -2999,10 +3271,6 @@ a:hover {
 }
 
 @media (max-width: 360px) {
-  .kbar-modes {
-    column-gap: 0.2rem;
-  }
-
   /* The close button occupies the query line. Let the controls below use
      the full field width so they can stay together on the smallest phones. */
   .kbar[data-view="search"] .kbar-inputrow:has(.kbar-options:not([hidden])) {
@@ -3028,12 +3296,12 @@ a:hover {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-large);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 10px 40px color-mix(in srgb, var(--text) 14%, transparent);
   padding: 0.8rem 1rem 0.9rem;
   width: 230px;
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: 0.85rem;
 }
 
@@ -3045,6 +3313,10 @@ a:hover {
 }
 
 .fontlab-head button {
+  display: grid;
+  place-items: center;
+  min-inline-size: 24px;
+  min-block-size: 24px;
   background: none;
   border: none;
   font-size: 1rem;
@@ -3062,7 +3334,7 @@ a:hover {
 
 .fontlab-group select {
   width: 100%;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: 0.85rem;
   color: var(--text);
   background: var(--bg);
@@ -3098,7 +3370,7 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius-medium);
   padding: 0.3rem 0;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: 0.78rem;
   color: var(--muted);
   cursor: pointer;
@@ -3110,7 +3382,7 @@ a:hover {
 }
 
 .kbar-cmd {
-  font-family: var(--font);
+  font-family: var(--ui-font);
 }
 
 /* ── Section links (click a heading / sidenote to copy its link) ── */
@@ -3126,12 +3398,12 @@ a:hover {
   background: none;
   border: none;
   padding: 0;
-  margin-left: 0.4em;
+  font-size: inherit;
+  margin-inline-start: 0.5em;
 }
 
-/* standalone form (empty [data-copy]): just the icon, tighter spacing */
+/* Standalone icon beside ordinary Markdown text. */
 .copy-solo {
-  margin-left: 0.15em;
   color: var(--muted);
   cursor: pointer;
   display: inline-flex;
@@ -3153,7 +3425,7 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  background: var(--code-bg);
+  background: var(--ruled-highlight);
   border: 1px solid var(--border);
   border-radius: var(--radius-medium);
   padding: 0.5rem 0.8rem;
@@ -3163,7 +3435,7 @@ a:hover {
 }
 
 .copy-block .copy-inline {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 /* ── Copy toast (site-standard feedback for all click-to-copy) ── */
@@ -3174,7 +3446,7 @@ a:hover {
   bottom: 1.1rem;
   background: var(--text);
   color: var(--bg);
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: 0.8rem;
   padding: 0.35rem 0.75rem;
   border-radius: var(--radius-medium);
@@ -3211,7 +3483,7 @@ a:hover {
   gap: 0.25rem 0.65rem;
   margin-top: 2.2rem;
   padding-top: 0.7rem;
-  border-top: 1px solid var(--accent);
+  border-top: 1px solid var(--border);
   font-size: 0.88rem;
   color: var(--reading-color);
 }
@@ -3264,7 +3536,7 @@ a:hover {
 }
 
 .notfound-hint kbd {
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: 0.8rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
@@ -3282,40 +3554,72 @@ a:hover {
 
 /* ── Responsive ── */
 
-@media (max-width: 640px) {
-  .topbar {
-    padding-inline: min(3vw, 1.5rem);
-    gap: 0.5rem;
-    font-size: clamp(0.9rem, 3.95vw, 1.125rem);
-  }
-
-  .nav-links {
-    gap: min(2.4vw, 1.25rem);
-  }
-
+/* Measure the available bar width, excluding any scrollbar. */
+@container masthead (width < 29em) {
+  .nav-links { margin-inline-end: max(0px, var(--chrome-inset) - 12px); }
   .nav-search {
-    gap: 0.15rem;
+    margin-inline-start: -10px;
+    min-inline-size: 44px;
+    justify-content: center;
+  }
+  .nav-search svg { transform: none; }
+  .nav-search .ui-text { display: none; }
+}
+
+@container masthead (width < 24em) {
+  .name-full { display: none; }
+  .name-short { display: inline; }
+}
+
+@container masthead (width < 17.5em) {
+  .nav-toggle {
+    display: grid;
+    place-items: center;
+    width: var(--chrome-h);
+    height: var(--chrome-h);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: white;
+    font: inherit;
+    cursor: pointer;
   }
 
-  @media (max-width: 420px) {
-    .topbar {
-      /* The icon's 44px tap target provides the right inset. */
-      padding-inline-end: 0;
-      font-size: clamp(0.95rem, 4.4vw, 1.125rem);
-    }
+  .nav-toggle .nav-close,
+  .nav-toggle:has(+ :popover-open) .nav-bars,
+  .nav-links:not(:popover-open) { display: none; }
+  .nav-toggle:has(+ :popover-open) .nav-close { display: block; }
 
-    .nav-links { gap: 3.25vw; }
-    .nav-search { margin-inline-start: -0.5rem; }
-    .nav-search svg { width: 20px; height: 20px; }
-    .nav-search .ui-text { display: none; }
-  }
-
-  .site-footer {
-    padding: 0.75rem min(3vw, 1.5rem);
+  .nav-links:popover-open {
+    position: fixed;
+    inset: var(--chrome-h) 0 auto;
+    width: auto;
+    max-height: calc(100dvh - var(--chrome-h));
+    overflow-y: auto;
+    margin: 0;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    gap: 0;
   }
 
+  .nav-links > * {
+    flex: none;
+    padding-inline: var(--chrome-inset);
+  }
+  .nav-search {
+    margin: 0;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.4em;
+  }
+  .nav-search .ui-text { display: inline-block; }
+  .nav-links :focus-visible, .nav-toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+}
+
+@media (max-width: 640px) {
   .blog-list h1,
   .page-header h1 {
     font-size: clamp(2.35rem, 9vw, 3rem);
@@ -3352,9 +3656,18 @@ a:hover {
   }
 
   .post-header {
-    margin-top: 0;
-    margin-bottom: 2.25rem;
+    margin-bottom: 1.4rem;
   }
+
+  .post:not(.agent-guide) .post-header {
+    margin-block-end: 2.75rem;
+  }
+
+  .post-kicker,
+  .post-header .post-kicker + h1,
+  .post-header .tags { margin-block-end: 0.75rem; }
+  .post:not(.agent-guide) .post-meta { padding-block: 0.72rem; }
+  .post-meta, .post-reading, .post-actions, .post-header .tags { column-gap: 0.75rem; }
 
   .post-collection {
     min-block-size: 44px;
@@ -3363,39 +3676,23 @@ a:hover {
   .post-content h2 {
     font-size: 1.7rem;
   }
+}
 
-  .blog-entry h2 {
-    overflow-wrap: anywhere;
+@media (max-width: 500px) {
+  .post-meta, .post-actions { justify-content: center; text-align: center; }
+  .post-actions { flex-basis: 100%; margin-inline-start: 0; }
+  .post:not(.agent-guide) .post-meta { row-gap: 0.5rem; }
+
+  /* Give the description the full width under the title and date. */
+  .blog-entry-meta { grid-row: 1; gap: 0; }
+  .blog-entry-link > p { grid-column: 1 / -1; }
+}
+
+@media (width < 360px) {
+  .blog-entry-link { display: block; }
+
+  .blog-entry-meta {
+    align-items: flex-start;
+    margin-block-start: 0.25rem;
   }
-
-  .blog-entry header {
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-}
-
-.article-exports {
-  display: inline-block;
-  margin-inline-start: 0.5em;
-  vertical-align: top;
-}
-.article-exports .post-action {
-  border: 0;
-  padding: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
-  cursor: pointer;
-}
-.article-exports .post-action:is(:hover, :focus-visible) { color: var(--text); }
-.article-exports > summary {
-  list-style: none;
-  width: fit-content;
-}
-.article-exports > summary::-webkit-details-marker { display: none; }
-.article-exports[open] > :not(summary, [hidden]) {
-  display: block;
-  margin-block: 0.4rem;
 }

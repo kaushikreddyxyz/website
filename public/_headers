@@ -16,6 +16,10 @@
 /raw/*
   Content-Type: text/markdown; charset=utf-8
 
+/markdown/*
+  Content-Type: text/plain; charset=utf-8
+  Content-Disposition: inline
+
 /llms.txt
   Content-Type: text/plain; charset=utf-8
 

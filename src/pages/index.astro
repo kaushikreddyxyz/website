@@ -2,6 +2,8 @@
 import { getCollection, getEntry, render } from "astro:content";
 import Base from "../layouts/Base.astro";
 import { formatDate } from "../lib/format";
+import { I_EXTERNAL } from "../lib/icons";
+import { FEEDBACK_FORM_URL } from "../lib/site-actions.mjs";
 
 const home = await getEntry("pages", "home");
 if (!home || home.data.draft) throw new Error("Missing src/content/pages/home.md");
@@ -22,16 +24,20 @@ const selected = (await Promise.all(collections.map(collection =>
         <Content />
       </div>
       <nav class="home-quick-links" aria-label="Quick links">
-        <a href="/calendar" data-palette="/calendar">/calendar</a>
-        <a href="/feedback" data-palette="/feedback">/feedback</a>
-        <a href="/now" data-palette="/now">/now</a>
+        <button type="button" class="link-target" data-open-calendar aria-haspopup="dialog">
+          <span><span class="text-link">/calendar</span></span>
+        </button>
+        <a class="link-target" href="/now/"><span><span class="text-link">/now</span></span></a>
+        <a class="link-target" href={FEEDBACK_FORM_URL} target="_blank" rel="noopener" aria-label="/feedback (opens in a new tab)">
+          <span><span class="text-link">/feedback</span></span><Fragment set:html={I_EXTERNAL} />
+        </a>
       </nav>
       {selected.length > 0 && (
         <section class="selected-writing" aria-labelledby="selected-writing">
           <h2 id="selected-writing">Selected Writing</h2>
           {selected.map(({ collection, id, data }) => (
-            <a href={`/${collection}/${id.replace(/\.mdx?$/, "")}/`}>
-              <span>{data.title}</span>
+            <a class="link-target" href={`/${collection}/${id.replace(/\.mdx?$/, "")}/`}>
+              <div class="writing-title"><span class="text-link">{data.title}</span></div>
               <time datetime={data.pubDate.toISOString()}>{formatDate(data.pubDate)}</time>
             </a>
           ))}
@@ -40,3 +46,9 @@ const selected = (await Promise.all(collections.map(collection =>
     </div>
   </section>
 </Base>
+
+<script>
+  import { openCalBooking } from "../scripts/palette-commands";
+
+  document.querySelector("[data-open-calendar]")?.addEventListener("click", openCalBooking);
+</script>

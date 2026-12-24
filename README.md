@@ -11,8 +11,11 @@ Pass the plain title to the layout so sharing metadata and citations retain it.
 - Dual footnote + sidenote rendering
 - Hover-expand long sidenotes on desktop or tap a reference on mobile to read it below the paragraph.
 - On phones, the current section appears beneath the site header after you scroll past the first heading. Tap anywhere on that bar to open the outline in place. The current section is highlighted. Tap a heading to jump to it. Tap the article title to collapse the outline without leaving the section.
-- Article tags link to their tag pages. Listings and grouped search show article word counts. Flat search shows the length of each passage.
-- Each published article has a PDF link in its metadata.
+- Article tags link to their tag pages. Article listings show word counts. Search results can still be sorted by length, and Pattern shows match counts.
+- Each published article has a PDF link in its metadata. The `/pdf` palette
+  command opens that same PDF in a new tab when available.
+- On the homepage, `/calendar` opens the booking modal in place. `/feedback`
+  opens the feedback form in a new tab, and `/now` opens in the current tab.
 - Figure utilities with captions, alignment, and easy size control
 - Search from the keyboard palette or the full search page. Type `@` for
   sections or `#` for tags, then press Tab or Space to apply a highlighted
@@ -23,7 +26,9 @@ Pass the plain title to the layout so sharing metadata and citations retain it.
   the current page’s Markdown or the site’s Markdown index if the page has no mirror.
   Use **Full search** in the palette to keep your
   query, filters, and matching options on the full page. Switch to **Pattern**
-  for literal, case-sensitive, whole-word, or regex matching. On the full
+  for literal, case-sensitive, whole-word, or regex matching. Literal searches
+  also link to a matching page title once when no passage on that page matches.
+  Regex searches only scan passages. On the full
   search page, sort by relevance, date, title, or length. Wider screens offer
   Grouped and Flat views. Sections and tags appear in a sidebar when their
   labels fit on one line. Its `#` column counts matching pages. In tighter
@@ -33,10 +38,13 @@ Pass the plain title to the layout so sharing metadata and citations retain it.
   completion skips sections and tags already applied. The search field
   underlines the active **Semantic** or **Pattern**
   mode. In Pattern mode, **Aa** toggles case sensitivity, underlined **ab**
-  toggles whole-word matching, and `.*` toggles regex. Lists paginate at
+  toggles whole-word matching, and `.*` toggles regex. Active modifiers use
+  the same tint as applied filters, with the green rule underneath. Lists paginate at
   100 rows. When the result count would crowd the toolbar, it appears below
-  the list, just before any page numbers. Search and listing pages read URL
-  arguments on load, and using the controls leaves the address as opened.
+  the list, just before any page numbers. Search and listing controls update the current URL
+  so Back, reload and shared links restore the query, filters and sort order.
+  If semantic scoring leaves no eligible results, the current query's
+  keyword matches remain visible with an explanatory label.
 
 ## Embedding a page
 
@@ -79,11 +87,53 @@ cp private/site-fonts/web/*.woff2 public/fonts/
 Open `?fonts` on the development server to compare typefaces. Add
 `?prose=airy` or `?prose=light` to compare body text at its natural proportions.
 
+New content inherits the reading face (`--prose-font`) from `body`. Leave
+the font family unset in ordinary components. Controls and interface regions
+use the compact `--ui-font`. The two Fragment Sans faces use the same font
+file, with more room for selected accents and descenders in the reading face.
+The Markdown renderer handles simple paragraphs and linked headings at any
+depth. Keep its selection wrappers private to the renderer. Mixed content
+and free-form HTML use native selection bounds so controls and glyphs stay
+visible when readers change fonts.
+
 Fragment Sans uses weight 375 for ordinary text and a 7% vertical stretch.
 Suisse Works uses Book (450) for page titles, article outline titles, and menu and search result titles.
 Prose blocks and standard controls share these styles. In custom controls,
 wrap the label in a `span.ui-text` so the stretch applies once to the text
 and the surrounding hit target keeps its dimensions.
+
+The search lens, footer profiles and crosspost icons share `--icon-size`
+in `src/styles/global.css`. It follows the local font size. Adjust a logo's
+visual weight once on `.icon-link[data-icon]` so both placements agree.
+Keep the tap target independent of the size of the artwork.
+
+For new text controls, ask what would survive a change of author and posts.
+The site supplies menu labels. Authors supply the words in content links.
+An `href` can serve either role.
+
+- Write ordinary text links as `<a href="…">…</a>` anywhere on a page.
+  They get a permanent rule and a rising green fill on each line.
+  Use `.link-target` for a whole clickable row. Add `.text-link` to the
+  inline label if it should be highlighted, leaving dates and padding clear.
+  Linked headings use the reading metrics of their own typeface. Fragment
+  Sans and Glare need room above slashes and accents. Suisse Works already
+  has a taller inline box. The font lab switches these settings with the
+  face, while headings without links retain their display metrics.
+- Use `.menu-choice` when a label stays visible to show the current section,
+  mode, sort order or open panel. Only the selected label gets an underline.
+  Set `aria-current`, `aria-pressed`, `aria-expanded` or open the parent
+  `details`. Examples include the header links and the homepage commands.
+- Use `.menu-action` for a single action or a link that takes the reader
+  out of the current view. Full search, PDF, Markdown, Citation, Code and the
+  return link above an article title stay grey and underlined. The AI Agent
+  Guide in the green footer uses the same permanent underline in white.
+
+Both menu styles stay unchanged on hover. Wrap just the words in
+`.menu-label` or `.ui-text` to keep the underline off an arrow or icon.
+Keep keyboard focus visible on the whole control.
+
+Use `I_CLOSE` from `src/lib/icons.ts` for dismiss buttons. Give the button
+an accessible label and size the hit area independently of the SVG.
 
 Clipped labels use a gradient at the end of the text. For a new single-line
 label, place `fade-overflow` on the element that owns `overflow: hidden` and
@@ -114,6 +164,11 @@ run `npm run build:pdfs` to reprint the existing build. The renderer serves
 assets from `dist` without making external requests. Keep article images
 local. Audio and video become links.
 
+The publication date sits above the left-aligned title. The title links to
+the online article, where readers can find any crossposts. The byline and
+optional credits stay together below the title. Each page shows the current
+page and total page count.
+
 PDF footnotes appear at the bottom of the page that cites them. The print
 layout reserves space for the notes before placing each paragraph. If one
 block and its notes exceed a full page, split the block or use a prepared PDF.
@@ -140,12 +195,23 @@ entries counted by the sidebar. The sidebar keeps the full index’s section
 and tag order while each count tracks the distinct matching pages.
 
 The Web Worker caches the embedding model after initial page load, or when
-the search palette opens if that happens first. Semantic search shows keyword
-matches while the worker ranks passages and repairs likely spelling errors
-against the corpus vocabulary. Cloudflare reranks 30 passages selected from
-both rankings. Longer passages can send an excerpt around the matching terms.
-The remaining passages keep their local order. Data Saver
-skips the model download and uses the keyword shortlist for cloud reranking.
+the search palette opens if that happens first. The palette previews keywords
+immediately. Full search shows a progress message and publishes one list per
+query. After 1.25 seconds it uses the best results already available. Late
+scores cannot move a link under the reader's pointer. After a timeout,
+**Retry** keeps the current matches visible and allows up to five seconds
+for a fresh search.
+
+Search combines passages matching all query terms (including suffix variants
+and spelling corrections) with related passages from the browser model.
+Cloudflare can reorder up to 30 of them. The remaining passages keep their
+local order. A low score cannot delete a match. Exact titles lead in relevance
+order. The grey message explains when search falls back to keywords.
+The match percentage shows the reranker's relevance estimate for the linked
+passage, rounded independently for each result. It is not a probability.
+Local results and weak hits retained for their keywords have no percentage.
+Data Saver skips the model download and uses the keyword shortlist for
+cloud reranking.
 When replacing either model asset, update the cache version in
 `src/lib/search-model.worker.ts`.
 
@@ -298,7 +364,7 @@ Use `draft: true` to exclude an article from the site and its exports.
 **Files in `public/` are still published**, even if only a draft links to them.
 Keep unpublished PDFs and images outside `public/` until release.
 
-Optional frontmatter fields include `authors` (a list of names), `pdf`
+Optional frontmatter fields include `credits` (see [article credits](#article-credits-and-research-publications)), `authors` (metadata only), [`bibtex`](#bibtex-citations), `pdf`
 (a site-relative path or HTTPS URL) and, for research, `code` (an HTTPS
 URL that takes precedence over a GitHub mirror in `alsoOn`).
 
@@ -413,23 +479,90 @@ Add `selected: 1` to an article's frontmatter to feature it on the homepage.
 Use positive integers to order selections across Blog, Notes and Research.
 Lower numbers appear first. Drafts and unmarked articles stay off this list.
 
-### Research publications
+### Article credits and research publications
 
-The research index and article header show the authors, PDF and a Code link
-when available. Authors default to Kaushik Reddy. Use `authorNotes` for
-affiliations and contributions behind the optional **Author details** link.
+Most posts can omit credits. To show names and affiliations after the
+endnotes and before Crossposted, add a `credits` block inside the Markdown
+frontmatter, between the two `---` lines. It works in Blog, Notes and Research.
 
 ```yaml
-authors: ["Alex Chen", "Sam Rivera"]
-authorNotes: |
-  Alex Chen — Example University. Designed the experiments.
-  Sam Rivera — Example Institute. Analysed the results.
-code: "https://example.com/code"
+credits:
+  authors:
+    - name: Alex Chen
+      equal: true
+      affiliations: [Example University, Example Institute]
+    - name: Sam Rivera
+      equal: true
+      affiliations: [Example Institute]
+  notes: "Alex designed the experiments. Sam analysed the results."
 ```
 
+List authors in byline order. Affiliations and notes are optional. Each
+shared institution gets one number, in order of first appearance. Everything
+is visible without an expander.
+
+For one equal contribution group, put `equal: true` on the authors who
+share credit, wherever they appear in the list. Omit it for everyone else.
+For independent groups, use the same label within each group, for example
+`equal: A` on the first three and `equal: B` on the next two. Each group
+needs at least two authors. The site assigns symbols in byline order
+and names each group below the affiliations. The symbols stay out of
+citations and author metadata.
+
+Collection and tag indexes show the title, description, date and word count.
+Author names feed citations, author search and the PDF byline.
+For metadata alone, use a top-level `authors` list of names instead.
+If both are present, `credits.authors` takes precedence. The default author
+is Kaushik Reddy. Neither a default nor a top-level list adds a credits
+section or a divider to the article.
+
 An explicit `code` URL takes priority over a GitHub link in `alsoOn`.
-Generated PDFs include the byline, author notes and code link. The usual
-`pdf` override still applies.
+Generated PDFs keep the byline, affiliations, author notes and code link in
+the header. The usual `pdf` override still applies.
+
+### BibTeX citations
+
+**Citation** copies the same BibTeX entry as `/cite` and `citation.bib`.
+**PDF** and **Markdown** open in new tabs. The Markdown link and `/md`
+open a UTF-8 plain-text copy under `/markdown/` so browsers can display the
+source directly. The `/raw/` endpoint keeps its `text/markdown` media type.
+
+Most posts need no extra fields. The site generates an `@misc` entry
+from the title, the authors in byline order and `pubDate`. It includes both
+the year and full publication date. Edits to `updatedDate` leave the citation
+alone. The key uses the first author's surname, year and article path.
+
+The URL defaults to the article's canonical address. To cite an arXiv
+crosspost, add its link under `alsoOn` in the Markdown frontmatter.
+
+```yaml
+alsoOn:
+  - kind: arxiv
+    url: https://arxiv.org/abs/2501.12345v2
+```
+
+The first recognized arXiv paper link supplies the abstract URL, `eprint`
+and `archivePrefix`. Explicit version numbers are preserved. The site uses
+the post's publication date even if the preprint appeared earlier.
+
+For a publisher's citation, a DOI, a different publication date or a
+specific citation key, paste the complete entry into a top-level `bibtex`
+block. Use the literal block syntax below to preserve line breaks and TeX
+commands.
+
+```yaml
+bibtex: |
+  @article{chen2026models,
+    author = {Alex Chen and Sam Rivera},
+    title = {{Testing a Smaller Model}},
+    journal = {Example Journal},
+    year = {2026},
+    url = {https://example.org/paper}
+  }
+```
+
+This replaces the entire generated citation. The site does not parse the
+entry to populate the visible credits or validate its BibTeX syntax.
 
 ## Formatting Rules
 

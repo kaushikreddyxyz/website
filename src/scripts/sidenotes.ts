@@ -1,3 +1,4 @@
+import { I_CLOSE } from '../lib/icons';
 import { copySectionLink } from './anchors';
 
 function enableEndnoteReturns(section: HTMLElement): void {
@@ -73,7 +74,15 @@ function enableInlineNote(ref: HTMLAnchorElement, content: HTMLElement): void {
     ref.focus({ preventScroll: true });
   }
 
+  function onEscape(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && !event.defaultPrevented && ref.getAttribute('aria-expanded') === 'true') {
+      event.preventDefault();
+      dismiss();
+    }
+  }
+
   ref.setAttribute('aria-expanded', 'false');
+  ref.addEventListener('keydown', onEscape);
   ref.addEventListener('click', event => {
     if (content.classList.contains('has-sidenotes') || event.button !== 0 ||
         event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
@@ -85,12 +94,15 @@ function enableInlineNote(ref: HTMLAnchorElement, content: HTMLElement): void {
     note.className = 'inline-note';
     note.setAttribute('role', 'note');
     note.setAttribute('aria-label', `Footnote ${ref.textContent}`);
+    note.addEventListener('keydown', onEscape);
     const number = document.createElement('span');
+    number.className = 'inline-note-number';
     number.textContent = ref.textContent;
     const close = document.createElement('button');
     close.type = 'button';
-    close.textContent = '×';
+    close.innerHTML = I_CLOSE;
     close.setAttribute('aria-label', `Close footnote ${ref.textContent}`);
+    close.title = 'Close footnote';
     close.addEventListener('click', dismiss);
     note.append(number, copyBody(body), close);
     // Tight lists and table cells don't have a paragraph element of their own.

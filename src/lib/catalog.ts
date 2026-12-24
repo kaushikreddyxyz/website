@@ -1,5 +1,5 @@
 import { getCollection } from 'astro:content';
-import { publication } from './publication';
+import { articleAuthors, publication } from './publication';
 
 export const collections = ['blog', 'notes', 'research'] as const;
 export type WritingCollection = typeof collections[number];
@@ -38,7 +38,7 @@ export function describe(entry: PublishedEntry, origin: string) {
   const url = new URL(path, origin).href;
   const tags = [...new Set(article?.tags.map(t => t.toLowerCase()) ?? [])];
   const updated = entry.collection === 'pages' ? entry.data.updated : entry.data.updatedDate;
-  const authors = article?.authors ?? ['Kaushik Reddy'];
+  const authors = articleAuthors(article);
   const pdf = article?.pdf;
   const code = entry.collection === 'research' ? publication(entry.data).code : undefined;
   const mirrors = (article?.alsoOn ?? []).map(link => ({
@@ -50,6 +50,7 @@ export function describe(entry: PublishedEntry, origin: string) {
     !!article.pdf?.startsWith('/') && new URL(article.pdf, origin).pathname.startsWith(path);
   return {
     collection, slug, title: data.title, description: data.description ?? '',
+    bibtex: data.bibtex,
     authors, date: data.pubDate?.toISOString().slice(0, 10) ?? null,
     updated: updated?.toISOString().slice(0, 10) ?? null, tags, scholarly,
     url, raw_url: new URL(rawPath, origin).href,

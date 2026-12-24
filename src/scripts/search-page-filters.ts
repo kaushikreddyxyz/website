@@ -34,7 +34,6 @@ export function initPageFilters(root: HTMLElement, spInput: HTMLInputElement, pa
   const measureRow = railMeasure.querySelector<HTMLElement>('.sp-facet')!;
   const measureCount = measureRow.querySelector<HTMLElement>('.sp-measure-count')!;
   let inlineFilters = narrowSearch.matches;
-  const inputRow = document.getElementById('sp-inputrow')!;
   const widePlaceholder = spInput.placeholder;
 
   const tokenAtCaret = () => {
@@ -156,8 +155,10 @@ export function initPageFilters(root: HTMLElement, spInput: HTMLInputElement, pa
           count.innerHTML = `${pages} ${pageUnitHTML(pages)}`;
         }
       }
+      const opening = show && spFacets.hidden;
       spFacets.hidden = !show;
       spInput.setAttribute('aria-expanded', String(show));
+      if (opening) spFacets.scrollIntoView({ block: 'nearest' });
     } else {
       suggestionKey = undefined;
       if (renderedSidebar !== sidebarHTML) {
@@ -205,7 +206,7 @@ export function initPageFilters(root: HTMLElement, spInput: HTMLInputElement, pa
   });
   root.addEventListener('mousedown', (event) => {
     if (inlineFilters && !spFacets.hidden && (event.target as HTMLElement).closest('a,button')) {
-      // Collapsing the inline list on mouse-down would move the click target.
+      // Keep the input focused until the click can commit or replace the prefix.
       event.preventDefault();
     }
   });
@@ -355,17 +356,14 @@ export function initPageFilters(root: HTMLElement, spInput: HTMLInputElement, pa
     layoutKey = key;
     root.toggleAttribute('data-filter-suggestions', inlineFilters);
     dismissedPrefix = '';
-    spInput.placeholder = inlineFilters ? 'Search' : widePlaceholder;
+    spInput.placeholder = inlineFilters ? '\u2009Search' : widePlaceholder;
     if (inlineFilters) {
-      if (inputRow.nextElementSibling !== spFacets) inputRow.after(spFacets);
       spFacets.setAttribute('role', 'listbox');
       spFacets.setAttribute('aria-label', 'Filter suggestions');
       spInput.setAttribute('role', 'combobox');
       spInput.setAttribute('aria-autocomplete', 'list');
       spInput.setAttribute('aria-expanded', 'false');
     } else {
-      const layout = root.querySelector('.sp-layout')!;
-      if (spFacets.parentElement !== layout) layout.prepend(spFacets);
       spFacets.removeAttribute('role');
       spFacets.setAttribute('aria-label', 'Filters');
       spInput.removeAttribute('role');

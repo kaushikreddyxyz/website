@@ -16,9 +16,9 @@ export interface Entry {
 export interface Result {
   entry: Entry;
   score: number;
-  conf: number | null; // calibrated absolute confidence, null if lexical-only
+  conf: number | null; // Local similarity or normalized reranker score, null for keywords alone.
   source?: 'local' | 'cloud';
-  relevanceWeight?: number; // display-only weight after combining local and cloud rankings
+  keyword?: boolean; // This passage also matches the words in the query.
 }
 
 export type SearchMode = 'smart' | 'grep';

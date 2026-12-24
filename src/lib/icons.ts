@@ -5,6 +5,7 @@ function icon(id: string, size = '1em'): string {
 
 export const ARROW_RIGHT = icon('arrow-right');
 export const CHEVRON_RIGHT = icon('chevron-right', '0.8em');
+export const I_CLOSE = icon('x');
 export const I_EXTERNAL = icon('link-external', '13');
 export const ARROW_UP = icon('arrow-up', '11');
 export const ARROW_DOWN = icon('arrow-down', '11');

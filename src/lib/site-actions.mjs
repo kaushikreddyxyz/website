@@ -22,6 +22,7 @@ export const SITE_ACTIONS = [
   { command: "/random", tool: "get_random_post", description: "Open a random post" },
   { command: "/agents", aliases: ["/mcp"], tool: "get_site_info", description: "AI Agent Guide: HTTP, WebMCP and MCP", url: "/agents/" },
   { command: "/url", tool: "get_post", description: "Copy URL for this page" },
+  { command: "/pdf", tool: "get_post", description: "Open this article as a PDF (new tab)" },
   { command: "/md", tool: "get_post", description: "Open this page as Markdown (new tab)" },
   { command: "/rss", tool: null, description: "Open the RSS feed (new tab)", url: "/rss.xml", newTab: true },
   { command: "/pattern", tool: "search", description: "Use pattern search" },

@@ -1,15 +1,12 @@
-// Show keyword matches while the browser worker retrieves by embeddings.
-// Workers AI reranks the first 30 candidates. The remainder stays in local order.
-
-import { collectFacetPages, patternText, type SearchMode, type Result } from './search-matching';
-import { compareResults, SearchRanker, type SearchIndex } from './search-ranking';
+import { collectFacetPages, patternText, terms, type Result } from './search-matching';
+import { compareResults, SearchRanker, stemOf, type SearchIndex } from './search-ranking';
 import { rerankPassage, rerankShortlist } from './search-candidates';
 import { SearchSpelling } from './search-spelling';
 
 import type { ModelReply, ModelRequest } from './search-model.worker';
 
 type SearchSurface = 'palette' | 'page';
-type SearchUpdate = { kind: 'model' } | { kind: 'retrieval' | 'rerank'; surface: SearchSurface };
+type SearchUpdate = { surface: SearchSurface };
 const listeners = new Set<(event: SearchUpdate) => void>();
 
 export function onSearchUpdate(listener: (event: SearchUpdate) => void): () => void {
@@ -23,7 +20,7 @@ function notify(event: SearchUpdate): void {
 
 export let index: SearchIndex | null = null;
 export let indexFacets: ReturnType<typeof collectFacetPages> | null = null;
-export let modelState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
+let modelState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
 let indexPromise: Promise<void> | null = null;
 export let indexLoadFailed = false;
 
@@ -57,15 +54,40 @@ export function loadIndex(): Promise<void> {
 
 let modelWorker: Worker | undefined;
 let nextQuery = 0;
-const retrieval: Partial<Record<SearchSurface, {
-  key: string; id: number; result?: { query: string; hits: Result[] };
-}>> = {};
+const saveData = (globalThis.navigator as { connection?: { saveData?: boolean } } | undefined)?.connection?.saveData === true;
+const RERANK_DEPTH = 30;
+const SEARCH_BUDGET_MS = 1250;
+const RETRY_BUDGET_MS = 5000;
+const STRONG_MATCH = 0.35;
+const MIN_RELATED = 0.22;
+const current: Partial<Record<SearchSurface, SearchRequest>> = {};
+
+export function isStrongMatch(hit: Result): boolean {
+  // Apply the old sqrt adjustment to the cutoff instead, keeping the API score intact.
+  const cutoff = hit.source === 'cloud' ? STRONG_MATCH ** 2 : STRONG_MATCH;
+  return (hit.conf ?? 0) >= cutoff;
+}
+
+interface SearchRequest {
+  surface: SearchSurface;
+  id: number;
+  text: string;
+  query: string;
+  keywords: Result[];
+  hits: Result[];
+  retryHits?: Result[];
+  state: 'pending' | 'ready' | 'unavailable' | 'timeout';
+  controller: AbortController;
+  waitingForModel: boolean;
+}
 
 function modelFailed(): void {
   modelWorker?.terminate();
   modelWorker = undefined;
   modelState = 'failed';
-  notify({ kind: 'model' });
+  for (const request of Object.values(current)) {
+    if (request.waitingForModel) rankCandidates(request, []);
+  }
 }
 
 function getModelWorker(): Worker | undefined {
@@ -96,155 +118,138 @@ function loadModel(): void {
     if (data.kind === 'failed') return modelFailed();
     if (data.kind === 'ready') {
       modelState = 'ready';
-      notify({ kind: 'model' });
+      for (const request of Object.values(current)) {
+        if (request.waitingForModel) retrieve(request);
+      }
       return;
     }
-    for (const surface of ['palette', 'page'] as const) {
-      const request = retrieval[surface];
-      if (request?.id !== data.id) continue;
-      request.result = {
-        query: data.query,
-        hits: data.hits.map(({ position, score, conf }) => ({ entry: entries[position], score, conf, source: 'local' })),
-      };
-      notify({ kind: 'retrieval', surface });
-    }
+    const request = Object.values(current).find(r => r.id === data.id);
+    if (!request?.waitingForModel) return;
+    request.query = data.query;
+    rankCandidates(request, data.hits.map(({ position, score, conf }) =>
+      ({ entry: entries[position], score, conf, source: 'local' })));
   };
   worker.postMessage({ kind: 'load', index } satisfies ModelRequest);
 }
 
-// ── cloud rerank (Workers AI cross-encoder) ──
-
-export const RERANK_DEPTH = 30;
-const saveData = (globalThis.navigator as { connection?: { saveData?: boolean } } | undefined)?.connection?.saveData === true;
-let cloudState: 'ok' | 'failed' = 'ok';
-let cloudStrikes = 0; // network flakes are forgiven once; server errors fail hard
-
-interface RerankRequest {
-  key: string;
-  controller: AbortController;
-  scores?: number[];
-}
-const rerankRequests: Partial<Record<SearchSurface, RerankRequest>> = {};
-
-function rerankKey(text: string, scopes: string[], tags: string[]): string {
-  return `${text}\u0000${scopes.join(',')}\u0000${tags.join(',')}`;
+function retrieve(request: SearchRequest): void {
+  if (modelState === 'loading') return;
+  if (!modelWorker || modelState !== 'ready') return rankCandidates(request, []);
+  modelWorker.postMessage({
+    kind: 'rank', id: request.id, text: request.text, scopes: [], tags: [], limit: index!.entries.length,
+  } satisfies ModelRequest);
 }
 
-// Use the cached model when cloud reranking fails. Save-Data users stay lexical-only.
-function cloudFailed(hard: boolean): void {
-  if (cloudState === 'failed') return;
-  if (!hard && ++cloudStrikes < 2) return;
-  cloudState = 'failed';
-  if (!saveData) loadModel();
+// A new query cancels the old one. Only the active query can publish, once.
+// Keep its settled order for grouping, sorting, pagination and filter changes.
+export function cancelSearch(surface: SearchSurface): void {
+  current[surface]?.controller.abort();
+  delete current[surface];
 }
 
-function scheduleRerank(surface: SearchSurface, key: string, text: string, cands: Result[]): void {
-  rerankRequests[surface]?.controller.abort();
+function finish(request: SearchRequest, state: Exclude<SearchRequest['state'], 'pending'>): void {
+  if (request.controller.signal.aborted) return;
+  request.waitingForModel = false;
+  request.retryHits = undefined;
+  // Reranking is optional when the browser already searched by meaning.
+  request.state = state === 'unavailable' && modelState === 'ready' ? 'ready' : state;
+  request.controller.abort();
+  notify({ surface: request.surface });
+}
+
+function keywords(query: string): Result[] {
+  // A partial phrase can inform semantic ranking. A keyword result on its
+  // own should match every search term, including the ranker's suffix variants.
+  const words = terms(query).map(term => stemOf(term) || term);
+  return ranker!.search(query, [], [], index!.entries.length, 'smart')
+    .filter(({ entry }) => words.every(word => entry.x.includes(word)))
+    .map(hit => ({ ...hit, keyword: true }));
+}
+
+export function retrySearch(request: SearchRequest): void {
+  if (request.state !== 'timeout' || current[request.surface] !== request) return;
+  startSearch(request.surface, request.text, request.hits);
+  notify({ surface: request.surface });
+}
+
+export function smartResults(surface: SearchSurface, text: string): SearchRequest {
+  text = text.normalize('NFKC');
+  const previous = current[surface];
+  if (previous?.text === text) return previous;
+  return startSearch(surface, text);
+}
+
+function startSearch(surface: SearchSurface, text: string, retryHits?: Result[]): SearchRequest {
+  cancelSearch(surface);
+  const literal = keywords(text);
+  const query = literal.length ? text : spelling?.correct(text) ?? text;
+  const matches = query === text ? literal : keywords(query);
   const controller = new AbortController();
-  const request: RerankRequest = { key, controller };
-  rerankRequests[surface] = request;
-  const delay = setTimeout(() => {
-    const timer = setTimeout(() => controller.abort('timeout'), 5000);
-    fetch('/api/rerank', {
+  const request: SearchRequest = {
+    surface, id: ++nextQuery, text, query, keywords: matches, hits: matches, retryHits,
+    state: 'pending', controller, waitingForModel: true,
+  };
+  current[surface] = request;
+  const timer = setTimeout(() => finish(request, 'timeout'), retryHits ? RETRY_BUDGET_MS : SEARCH_BUDGET_MS);
+  controller.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+  if (!saveData) loadModel();
+  // Even a cached local-only answer must notify outside the current render.
+  queueMicrotask(() => { if (!controller.signal.aborted) retrieve(request); });
+  return request;
+}
+
+// Determine membership once. The server orders this same set, so a low
+// score cannot remove a keyword match or a credible local suggestion.
+function rankCandidates(request: SearchRequest, local: Result[]): void {
+  request.waitingForModel = false;
+  const byUrl = new Map(request.keywords.map(hit => [hit.entry.u, hit]));
+  const related = local.filter(hit => (hit.conf ?? 0) >= MIN_RELATED);
+  const semantic = (related[0]?.conf ?? 0) >= STRONG_MATCH ? related : related.slice(0, 3);
+  for (const hit of semantic) {
+    hit.keyword = byUrl.delete(hit.entry.u);
+  }
+  request.hits = [...semantic, ...byUrl.values()];
+  if (!request.hits.length || cloudUnavailable) {
+    finish(request, 'unavailable');
+    return;
+  }
+  const head = rerankShortlist(semantic, request.keywords, RERANK_DEPTH);
+  // Full search already waits for a pause in typing. Debounce the palette too.
+  if (request.retryHits) return void rerank(request, head);
+  const timer = setTimeout(() => rerank(request, head), request.surface === 'palette' ? 220 : 100);
+  request.controller.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+}
+
+let cloudUnavailable = false;
+let cloudStrikes = 0;
+async function rerank(request: SearchRequest, head: Result[]): Promise<void> {
+  const { signal } = request.controller;
+  try {
+    const response = await fetch('/api/rerank', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        q: text,
-        docs: cands.map(({ entry }) => rerankPassage(entry, text)),
+        q: request.query,
+        docs: head.map(({ entry }) => rerankPassage(entry, request.query)),
       }),
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (controller.signal.aborted) return;
-        if (!res.ok) return cloudFailed(true);
-        const j = await res.json();
-        if (controller.signal.aborted) return;
-        if (
-          !Array.isArray(j.scores) ||
-          j.scores.length !== cands.length ||
-          !j.scores.every((score: unknown) => typeof score === 'number' && score >= 0 && score <= 1)
-        ) {
-          return cloudFailed(true);
-        }
-        cloudStrikes = 0;
-        request.scores = j.scores;
-        notify({ kind: 'rerank', surface });
-      })
-      .catch(() => {
-        // aborts by a newer query are not failures; timeouts and network
-        // errors are (soft — two strikes before falling back)
-        if (rerankRequests[surface] !== request) return;
-        delete rerankRequests[surface];
-        if (!controller.signal.aborted || controller.signal.reason === 'timeout') cloudFailed(false);
-      })
-      .finally(() => clearTimeout(timer));
-  }, 220);
-  controller.signal.addEventListener('abort', () => clearTimeout(delay), { once: true });
-}
-
-export function smartResults(
-  surface: SearchSurface, text: string, scopes: string[], tags: string[], limit: number, mode: SearchMode
-): Result[] {
-  if (!ranker) return [];
-  if (mode !== 'smart' || !text) {
-    rerankRequests[surface]?.controller.abort();
-    delete rerankRequests[surface];
-    delete retrieval[surface];
-    return ranker.search(text, scopes, tags, limit, mode);
-  }
-
-  let query = text.normalize('NFKC');
-  const depth = Math.max(limit, RERANK_DEPTH);
-  if (!saveData) loadModel();
-  const keywordPreview = () => {
-    const literal = ranker!.search(query, scopes, tags, depth, mode);
-    // The cold keyword preview has no model vocabulary to protect ordinary
-    // words outside the site. Correct a phrase only if it has no literal hits.
-    if (/\s/.test(query.trim()) && literal.length) return literal;
-    const corrected = spelling?.correct(query) ?? query;
-    if (corrected === query) return literal;
-    query = corrected;
-    return ranker!.search(query, scopes, tags, depth, mode);
-  };
-  let cands: Result[];
-  if (modelState === 'ready' && modelWorker) {
-    const key = JSON.stringify([rerankKey(query, scopes, tags), depth]);
-    if (retrieval[surface]?.key !== key) {
-      const id = ++nextQuery;
-      retrieval[surface] = { key, id };
-      rerankRequests[surface]?.controller.abort();
-      delete rerankRequests[surface];
-      modelWorker.postMessage({ kind: 'rank', id, text: query, scopes, tags, limit: depth } satisfies ModelRequest);
+      signal,
+    });
+    const scores = response.ok ? (await response.json()).scores : null;
+    if (signal.aborted) return;
+    if (!Array.isArray(scores) || scores.length !== head.length ||
+        !scores.every(score => typeof score === 'number' && score >= 0 && score <= 1)) {
+      cloudUnavailable = true;
+      return finish(request, 'unavailable');
     }
-    const result = retrieval[surface]?.result;
-    if (!result) return keywordPreview().slice(0, limit);
-    ({ query, hits: cands } = result);
-  } else {
-    cands = keywordPreview();
+    cloudStrikes = 0;
+    const submitted = new Set(head.map(hit => hit.entry.u));
+    const ranked = head.map((hit, i): Result => ({ ...hit, conf: scores[i], source: 'cloud' }))
+      .sort(compareResults);
+    request.hits = [...ranked, ...request.hits.filter(hit => !submitted.has(hit.entry.u))];
+  } catch {
+    if (signal.aborted) return;
+    if (++cloudStrikes >= 2) cloudUnavailable = true;
+    return finish(request, 'unavailable');
   }
-  // Wait for the embedding shortlist so a query only sends one batch.
-  if (modelState === 'loading' || cloudState === 'failed') return cands.slice(0, limit);
-
-  const head = modelState === 'ready'
-    ? rerankShortlist(cands, ranker.search(query, scopes, tags, RERANK_DEPTH, mode), RERANK_DEPTH)
-    : cands.slice(0, RERANK_DEPTH);
-  if (!head.length) return [];
-  const submitted = new Set(head.map(hit => hit.entry.u));
-  const tail = cands.filter(hit => !submitted.has(hit.entry.u));
-  const key = JSON.stringify([rerankKey(query, scopes, tags), head.map(hit => hit.entry.u)]);
-  const request = rerankRequests[surface];
-  if (request?.key !== key) scheduleRerank(surface, key, query, head);
-  const scores = request?.key === key ? request.scores : undefined;
-  if (!scores) return cands.slice(0, limit); // local order until scores land
-  // Cross-encoder sigmoids run conservative (a clearly-relevant pair can
-  // score ~0.5): sqrt stretches them toward the cosine-confidence scale
-  // the weak-match thresholds were calibrated for, without changing the order.
-  const ranked = head
-    .map((r, i): Result => ({ ...r, conf: Math.sqrt(scores[i]), source: 'cloud' }))
-    .sort(compareResults);
-  const results = [...ranked, ...tail].slice(0, limit);
-  if (modelState !== 'ready') return results;
-  // Cosine confidence and cloud relevance use different scales.
-  // Rank weights let the presentation normalize both stages together.
-  return results.map((hit, i) => ({ ...hit, relevanceWeight: 1 / (i + 1) }));
+  finish(request, 'ready');
 }

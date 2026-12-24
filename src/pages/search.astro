@@ -17,16 +17,16 @@ import { menuPages } from "../lib/embed-pages";
         autocapitalize="none"
         enterkeyhint="search"
         spellcheck="false"
-        placeholder="Search, or filter with @ or #"
+        placeholder="&thinsp;Search, or filter with @ or #"
         aria-label="Search"
       />
       <div id="sp-modes"></div>
     </div>
     <div class="sp-query-controls">
       <div class="sp-filter-shortcuts" role="group" aria-label="Add a search filter">
-        <button type="button" class="kbar-mode" data-filter-prefix="@"
+        <button type="button" class="kbar-mode menu-choice" data-filter-prefix="@"
           aria-label="Filter by section" aria-controls="sp-facets"><span class="ui-text">@ Section</span></button>
-        <button type="button" class="kbar-mode" data-filter-prefix="#"
+        <button type="button" class="kbar-mode menu-choice" data-filter-prefix="#"
           aria-label="Filter by tag" aria-controls="sp-facets"><span class="ui-text"># Tag</span></button>
       </div>
     </div>
@@ -47,8 +47,8 @@ import { menuPages } from "../lib/embed-pages";
             <span id="sp-count-measure" aria-hidden="true"></span>
           </span>
           <span class="sp-view" id="sp-view" role="group" aria-label="Result layout">
-            <button type="button" data-view="grouped" aria-pressed="true"><span class="ui-text">Grouped</span></button>
-            <button type="button" data-view="flat" aria-pressed="false"><span class="ui-text">Flat</span></button>
+            <button type="button" class="menu-choice" data-view="grouped" aria-pressed="true"><span class="ui-text">Grouped</span></button>
+            <button type="button" class="menu-choice" data-view="flat" aria-pressed="false"><span class="ui-text">Flat</span></button>
           </span>
           <div id="sp-orders"><SortControls resetLabel="Relevance" /></div>
         </div>

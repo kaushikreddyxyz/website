@@ -1,12 +1,14 @@
 ---
 import type { MarkdownHeading } from "astro";
+import { I_EXTERNAL } from "../lib/icons";
+import { copyIcon } from "../scripts/copy-core";
 import { articleMarkdownPath } from "../lib/catalog";
 import OutlineList from "../components/OutlineList.astro";
 import ArticleLinks from "../components/ArticleLinks.astro";
-import type { publication } from "../lib/publication";
+import type { articleCredits } from "../lib/publication";
 import Base from "./Base.astro";
 import SocialIcons from "../components/SocialIcons.astro";
-import { formatDate, formatDuration, formatWordCount, readingMinutes } from "../lib/format";
+import { formatDate, formatDuration, formatWordCount, markdownViewPath, readingMinutes } from "../lib/format";
 
 interface AlsoOn {
   kind: string;
@@ -21,7 +23,8 @@ interface Props {
   tags?: string[];
   alsoOn?: AlsoOn[];
   pdf?: string;
-  paper?: ReturnType<typeof publication>;
+  credits?: ReturnType<typeof articleCredits>;
+  code?: string;
   wordCount?: number;
   headings: MarkdownHeading[];
   outline?: boolean;
@@ -38,7 +41,8 @@ const {
   tags = [],
   alsoOn = [],
   pdf,
-  paper,
+  credits,
+  code,
   wordCount = 0,
   headings,
   outline: showOutline = wordCount >= 400,
@@ -65,51 +69,54 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
 <Base title={title} description={description || `${title} by Kaushik Reddy.`} published={pubDate} updated={updatedDate}>
   <article class:list={["post", { "agent-guide": standalone }]}>
     <header class="post-header">
-      <h1 id="article:title">{title}</h1>
-      {paper && (
-        <div class="paper-byline">
-          <span class="paper-authors">{paper.byline}</span>
-          {paper.notes && (
-            <details>
-              <summary>Author details</summary>
-              <p>{paper.notes}</p>
-            </details>
-          )}
-        </div>
-      )}
+      <div class="post-title-group">
+        {!standalone && (
+          <div class="post-kicker">
+            <a class="post-collection menu-action" href={backHref} aria-label={`Browse ${backLabel}`}>{backLabel}</a>
+            <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+          </div>
+        )}
+        <h1 id="article:title">{title}</h1>
+        {uniqueTags.length > 0 && (
+          <div class="tags">
+            {uniqueTags.map((tag) => (
+              <a class="link-target" href={`/tags/${encodeURIComponent(tag)}/`}>
+                <span class="ui-text"><span class="text-link">#{tag}</span></span>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
       <div class="post-meta">
-        <a class="post-collection" href={backHref} aria-label={`Browse ${backLabel}`}><span>{backLabel}</span></a>
-        <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
-        {wordCount > 0 && (
+        {standalone && (
           <>
-            <span class="meta-read">{formatDuration(minutes)} read</span>
-            <span class="meta-words">{formatWordCount(wordCount)}</span>
+            <a class="post-collection menu-action" href={backHref} aria-label={`Browse ${backLabel}`}>{backLabel}</a>
+            <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
           </>
+        )}
+        {wordCount > 0 && (
+          <span class="post-reading">
+            <span class="meta-words">{formatWordCount(wordCount)}</span>
+            <span class="meta-read">{formatDuration(minutes)} read</span>
+          </span>
         )}
         {updatedDate && (
           <span>
             {standalone ? "Updated:" : "Updated"} <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time>
           </span>
         )}
-        {!standalone && <ArticleLinks path={Astro.url.pathname} pdf={pdf} code={paper?.code} />}
-        <details class="article-exports">
-          <summary class="post-action">Export</summary>
-          <a class="post-action" href={rawPath}
-            type="text/markdown" download data-astro-prefetch="false">Download Markdown</a>
-          <a class="post-action" href={Astro.url.pathname.replace(/\/?$/, "/") + "citation.bib"}
-            type="application/x-bibtex" download="citation.bib" data-astro-prefetch="false">Download BibTeX</a>
-          <button class="post-action" type="button" data-copy-markdown hidden>Copy as Markdown</button>
-        </details>
-      </div>
-      {uniqueTags.length > 0 && (
-        <div class="tags">
-          {uniqueTags.map((tag) => (
-            <a href={`/tags/${encodeURIComponent(tag)}/`}>
-              <span class="ui-text">#{tag}</span>
-            </a>
-          ))}
+        <div class="post-actions" role="group" aria-label="Export">
+          {!standalone && <ArticleLinks path={Astro.url.pathname} pdf={pdf} code={code} />}
+          <a class="menu-action export-action" href={markdownViewPath(rawPath)} type="text/plain"
+            target="_blank" rel="noopener" aria-label="Markdown (opens in a new tab)" data-astro-prefetch="false">
+            <span class="menu-label">Markdown</span><Fragment set:html={I_EXTERNAL} />
+          </a>
+          <button class="menu-action export-action" type="button" data-copy-bibtex hidden
+            title="Copy BibTeX" aria-label="Citation (copy BibTeX)">
+            <span class="menu-label">Citation</span><Fragment set:html={copyIcon(13)} />
+          </button>
         </div>
-      )}
+      </div>
     </header>
     {outline.length > 0 && (
       <nav id="article-outline" class="article-outline" aria-label="Article outline" data-pinned={wordCount < 400 || undefined}>
@@ -126,10 +133,34 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
     <div class="post-content" data-word-count={wordCount}>
       <slot />
     </div>
+    {credits && (
+      <section class="paper-byline" id="article:credits" aria-label="Authors and affiliations">
+        <div class="paper-authors">
+          {credits.authors.map(({ name, numbers, symbol }, i) => (
+            <>
+              {i > 0 && " "}<span>{name}{(numbers.length > 0 || symbol) && <sup>{numbers.join(",")}{symbol}</sup>}{i < credits.authors.length - 1 && ","}</span>
+            </>
+          ))}
+        </div>
+        {credits.institutions.length > 0 && (
+          <ol class="paper-affiliations">
+            {credits.institutions.map(institution => <li>{institution}</li>)}
+          </ol>
+        )}
+        {credits.contributions.length > 0 && (
+          <p class="paper-contributions">
+            {credits.contributions.map(({ symbol, names }) => (
+              <span><span>{symbol}</span> {names} contributed equally.</span>
+            ))}
+          </p>
+        )}
+        {credits.notes && <p>{credits.notes}</p>}
+      </section>
+    )}
     {alsoLinks.length > 0 && (
       <footer class="post-crossposts">
         <span>Crossposted</span>
-        <SocialIcons links={alsoLinks} size={18} crosspost />
+        <SocialIcons links={alsoLinks} crosspost />
       </footer>
     )}
   </article>
@@ -143,21 +174,13 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
   import '../scripts/article-pdf';
   import { initCopyButtons } from '../scripts/copy-button';
   import { copyText } from '../scripts/copy-core';
-  import { toast } from '../scripts/toast';
 
-  const copy = document.querySelector<HTMLButtonElement>('[data-copy-markdown]');
-  const raw = document.querySelector<HTMLLinkElement>('link[type="text/markdown"]');
-  if (copy && raw) {
-    copy.hidden = false;
-    copy.addEventListener('click', async () => {
-      try {
-        const response = await fetch(raw.href);
-        if (!response.ok) throw new Error();
-        await copyText(await response.text(), 'Markdown');
-      } catch {
-        toast('Could not load Markdown.');
-      }
-    });
+  // Use the same pre-rendered citation as /cite, including any author override.
+  const cite = document.querySelector<HTMLButtonElement>('[data-copy-bibtex]');
+  const citation = document.querySelector<HTMLMetaElement>('meta[name="bibtex"]')?.content;
+  if (cite && citation) {
+    cite.hidden = false;
+    cite.addEventListener('click', () => copyText(citation, 'BibTeX'));
   }
 
   document.querySelectorAll('.post-content pre').forEach((pre) => {

@@ -36,19 +36,30 @@ async function printArticle(page, file) {
   await page.evaluate(async () => {
     const article = document.querySelector("article.post");
     const header = article.querySelector("header");
+    const credits = article.querySelector(".paper-byline");
     document.body.replaceChildren(article);
     article.replaceChildren(header, article.querySelector(".post-content"));
     // Keep text in normal flow across page breaks (no screen stretching).
     document.documentElement.dataset.prosePreview = "print";
-    const author = document.createElement("a");
-    author.href = location.href;
-    author.textContent = header.querySelector(".paper-authors")?.textContent ?? "Kaushik Reddy";
-    const date = header.querySelector("time");
+    const meta = document.createElement("div");
+    meta.className = "pdf-meta";
+    meta.append(header.querySelector("time"));
     const code = header.querySelector(".article-links > a");
-    const notes = header.querySelector(".paper-byline p");
-    header.replaceChildren(header.querySelector("h1"), author, "  ·  ", date);
-    if (code) header.append("  ·  ", code);
-    if (notes) header.append(notes);
+    if (code) meta.append(code);
+
+    // Link back to the online article without making the whole byline a link.
+    const title = header.querySelector("h1");
+    const source = document.createElement("a");
+    source.className = "link-target";
+    source.href = location.href;
+    source.append(...title.childNodes);
+    title.append(source);
+    const byline = credits ?? document.createElement("div");
+    if (!credits) {
+      byline.className = "paper-authors";
+      byline.textContent = document.querySelector('meta[name="author"]').content;
+    }
+    header.replaceChildren(meta, title, byline);
 
     for (const media of article.querySelectorAll("video, iframe, audio")) {
       const link = document.createElement("a");
