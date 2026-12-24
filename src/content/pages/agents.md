@@ -28,7 +28,7 @@ Here are a few searches you can try:
 If you’re quoting me, I’d appreciate a link to the exact section. That’s the `url` in each search result. I also include `canonical_url` for the whole page, `raw_url` for Markdown and `citation_url` for BibTeX.
 
 <details>
-<summary><svg aria-hidden="true" width="1em" height="1em"><use href="/icons/navigation.svg#chevron-right"></use></svg>Search options</summary>
+<summary>Search options</summary>
 
 * **Filter:** Set `collection` to `blog`, `notes`, `research` or `pages`. For `tag`, use a tag from the catalog.
 * **Order:** I list new posts first and rank searches by relevance. Search shows up to eight results by default. Both endpoints accept `sort=newest`, `sort=oldest` or `sort=title`. Set `limit` from 1 to 100.
@@ -48,7 +48,7 @@ I set this up mostly for myself and my coding agents. If you’ve ever wanted to
 I use Streamable HTTP. You don’t need to sign in. If your browser supports WebMCP, you can skip the setup. I’ve made the same tools available right here.
 
 <details>
-<summary><svg aria-hidden="true" width="1em" height="1em"><use href="/icons/navigation.svg#chevron-right"></use></svg>Set up a client</summary>
+<summary>Set up a client</summary>
 
 In Claude, paste the server URL into a custom connector. For the clients below, merge the entry into your existing settings.
 

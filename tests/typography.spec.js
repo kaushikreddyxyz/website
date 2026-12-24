@@ -487,6 +487,14 @@ test('the guide keeps native keyboard disclosures with a single rotating chevron
   for (const summary of await summaries.all()) {
     await expect(summary).toHaveCSS('list-style-type', 'none');
     const svg = summary.locator('svg[aria-hidden=true]');
+    await expect(svg).toHaveCount(1);
+    expect(await svg.evaluate(icon => {
+      const label = document.createRange();
+      label.setStart(icon.parentElement, 0);
+      label.setEndBefore(icon);
+      return label.toString().trim().length > 0 &&
+        label.getBoundingClientRect().right < icon.getBoundingClientRect().left;
+    })).toBe(true);
     await expect(svg.locator('use')).toHaveAttribute('href', '/icons/navigation.svg#chevron-right');
     await summary.press('Enter');
     await expect(svg).toHaveCSS('rotate', '90deg');

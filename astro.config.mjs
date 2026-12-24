@@ -49,6 +49,19 @@ function remarkEmDash() {
   return (tree) => walk(tree);
 }
 
+// Keep disclosure labels in Markdown and add the trailing icon at build time.
+function rehypeSummaries() {
+  return tree => visit(tree, { type: "element", tagName: "summary" }, node => {
+    node.children.push({
+      type: "element", tagName: "svg",
+      properties: { className: ["summary-chevron"], ariaHidden: "true", width: "1em", height: "1em" },
+      children: [{
+        type: "element", tagName: "use", properties: { href: "/icons/navigation.svg#chevron-right" }, children: [],
+      }],
+    });
+  });
+}
+
 // Keep native selection inside each line of ordinary prose. Leave rich
 // content such as equations, footnotes and figures to its own layout.
 function rehypeProseLines() {
@@ -99,7 +112,7 @@ export default defineConfig({
     smartypants: true,
     remarkPlugins: [remarkGfm, remarkMath, remarkEmDash, remarkPlainEmails],
     // Parse authored HTML figures too, so their images get the same defaults as Markdown images.
-    rehypePlugins: [rehypeKatex, rehypeRaw, rehypeContentImages, rehypeFootnotes, rehypeTableCells, rehypeProseLines],
+    rehypePlugins: [rehypeKatex, rehypeRaw, rehypeSummaries, rehypeContentImages, rehypeFootnotes, rehypeTableCells, rehypeProseLines],
     syntaxHighlight: "shiki",
     shikiConfig: {
       themes: {

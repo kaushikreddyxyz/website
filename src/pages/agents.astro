@@ -29,16 +29,6 @@ const { Content, headings } = await render(guide);
     align-items: baseline;
     gap: 0.4rem 0.9rem;
   }
-  :global(.agent-guide .post-content summary) {
-    display: flex;
-    align-items: center;
-    gap: 0.35em;
-    cursor: pointer;
-    color: var(--accent);
-    list-style: none;
-  }
-  :global(.agent-guide .post-content summary::-webkit-details-marker) { display: none; }
-  :global(.agent-guide .post-content details[open] > summary svg) { rotate: 90deg; }
   :global(.agent-guide .post-content details) { margin: 1em 0; }
   :global(.agent-guide .post-content :is(pre, code)) { white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>

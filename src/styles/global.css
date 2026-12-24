@@ -1580,6 +1580,19 @@ details[open] > summary.menu-choice,
   color: var(--muted);
 }
 
+.post-content details > summary {
+  cursor: pointer;
+  color: var(--accent);
+  list-style: none;
+}
+.post-content summary::-webkit-details-marker { display: none; }
+.summary-chevron {
+  display: inline-block;
+  margin-inline-start: 0.35em;
+  vertical-align: -0.15em;
+}
+details[open] > summary > .summary-chevron { rotate: 90deg; }
+
 /* ── Sidenotes ── */
 
 .sidenote-rail {
