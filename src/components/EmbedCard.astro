@@ -36,7 +36,7 @@ const { page, wordpress } = Astro.props;
         flex-direction: column;
         justify-content: center;
         box-sizing: border-box;
-        min-block-size: min(100vh, 12.5rem);
+        min-block-size: min(100vh, 200px);
         padding: clamp(0.75rem, 3vw, 1rem) clamp(0.75rem, 4vw, 1.35rem);
         border: 1px solid #e7e7e7;
         border-inline-start: 0;
@@ -59,6 +59,7 @@ const { page, wordpress } = Astro.props;
       .meta > * { scale: 1 var(--text-stretch); }
       .meta time { margin-inline-start: auto; }
       p {
+        display: none;
         margin: 0.45rem 0 0;
         color: #454545;
         width: calc(100% * var(--text-stretch));
@@ -67,20 +68,24 @@ const { page, wordpress } = Astro.props;
         transform: scaleX(calc(1 / var(--text-stretch)));
         transform-origin: left;
       }
+      /* Only show the description when there's room for a full landscape or square card. */
+      @media (min-width: 30rem) and (min-height: 12.5rem),
+             (min-width: 18.75rem) and (min-height: 18.75rem) {
+        p { display: block; }
+      }
+      @media (width < 18.75rem) {
+        .collection { display: none; }
+        html { font-size: clamp(85%, 7vw, 100%); }
+      }
       @media (min-aspect-ratio: 0.95) and (max-aspect-ratio: 1.05) and (max-width: 360px) {
-        /* Square hosts shrink both dimensions. Keep the title readable as space runs out. */
-        html { font-size: clamp(85%, 5.5vmin, 100%); }
         .card { min-block-size: 100vh; padding: clamp(.875rem, 6vw, 1.35rem); }
         .meta { margin-block-end: 1rem; }
         h1 { font-size: clamp(1.25rem, 7vw, 1.65rem); text-wrap: balance; }
-        @media (width < 15rem) {
-          .meta ~ p { display: none; }
-        }
-        @media (width < 12rem) {
-          .meta, p { display: none; }
-          .card { padding: 0.5rem; }
-          h1 { font-size: clamp(1rem, 10vmin, 1.25rem); }
-        }
+      }
+      @media (width < 12rem) {
+        .meta { display: none; }
+        .card { padding: 0.5rem; }
+        h1 { font-size: clamp(1rem, 10vmin, 1.25rem); }
       }
     </style>
   </head>
@@ -90,7 +95,7 @@ const { page, wordpress } = Astro.props;
         <div class="card">
           {page.path !== "/" && <div class="meta">
             <span>Kaushik Reddy</span>
-            {page.collection && <span>{menuPages[page.collection].title}</span>}
+            {page.collection && <span class="collection">{menuPages[page.collection].title}</span>}
             {page.date && <time datetime={page.date.toISOString()}>{formatDate(page.date)}</time>}
           </div>}
           <h1 id="title">{page.title}</h1>

@@ -22,7 +22,7 @@ test('a square embed honors both limits and fits its host column', async ({ page
   const frame = page.locator('iframe');
   const link = page.frameLocator('iframe').getByRole('link', { name: card.title });
   await expect(link).toBeVisible();
-  for (const width of [360, 300, 250, 240, 220, 160, 360]) {
+  for (const width of [360, 300, 299, 250, 200, 192, 160, 360]) {
     await page.locator('main').evaluate((el, w) => { el.style.width = w + 'px'; }, width);
     await expect(frame).toHaveCSS('width', width + 'px');
     await expect(frame).toHaveCSS('height', width + 'px');
@@ -30,7 +30,25 @@ test('a square embed honors both limits and fits its host column', async ({ page
     await expect(link).toHaveCSS('height', width + 'px');
     await expect(link.locator('h1')).toHaveText(card.title);
     await expect(link.locator('.meta')).toBeVisible({ visible: width >= 192 });
-    await expect(link.locator('p')).toBeVisible({ visible: width >= 240 });
+    await expect(link.locator('p')).toBeVisible({ visible: width >= 300 });
+    await expect(link.locator('.collection')).toBeVisible({ visible: width >= 300 });
+    if (width >= 192) {
+      const author = await link.locator('.meta span').first().boundingBox();
+      const date = await link.locator('time').boundingBox();
+      expect(date.y).toBeCloseTo(author.y, 0);
+    }
     expect(await link.evaluate(el => Math.max(el.scrollWidth, el.scrollHeight))).toBe(width);
+  }
+});
+
+test('short and narrow frames omit the description before it crowds the title', async ({ page }) => {
+  await page.goto('/embed/research/sae-feature-geometry/');
+  for (const [width, height, description] of [[540, 200, true], [320, 180, false], [220, 200, false], [540, 200, true]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('time')).toBeVisible();
+    await expect(page.locator('p')).toBeVisible({ visible: description });
+    await expect(page.getByRole('link')).toHaveCSS('height', height + 'px');
   }
 });
