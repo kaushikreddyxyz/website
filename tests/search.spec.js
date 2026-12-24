@@ -85,6 +85,27 @@ test('palette shortcuts share a description column and tags keep only the count'
   }
 });
 
+test('palette counts and their heading line up with the new-tab icons', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const palette = page.getByRole('dialog');
+  await palette.getByRole('combobox').fill('@');
+  await expect(palette.locator('.item-count').first()).toBeVisible();
+  await expect(palette.locator('.kbar-ext svg').first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  // Exercise a large count without building a thousand-page search index.
+  await palette.locator('.item-count > [aria-hidden]').first().evaluate(el => { el.textContent = '1234'; });
+  for (const width of [960, 320]) {
+    await page.setViewportSize({ width, height: 750 });
+    const centers = await palette.locator('.count-heading span[title] > [aria-hidden], .item-count > [aria-hidden], .kbar-ext svg')
+      .evaluateAll(items => items.map(item => {
+        const box = item.getBoundingClientRect();
+        return box.x + box.width / 2;
+      }));
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
+  }
+});
+
 test('palette opens RSS and the appropriate Markdown link in a new tab', async ({ page }) => {
   // RSS and the index are generated at build time. Use plain text so neither
   // browser starts a download when checking the new tab's destination.
