@@ -12,7 +12,17 @@ export function semanticIndicator(hit: Result): string {
   // A weak keyword hit stays in the list on the strength of its literal match.
   if (hit.source !== 'cloud' || hit.conf === null || (hit.keyword && !isStrongMatch(hit))) return '';
   const percent = Math.round(hit.conf * 100);
-  return `<span class="search-result-score ui-text" title="Estimated relevance to your query.">${percent}% match</span>`;
+  const label = percent === 100 ? '>99%' : `${percent}%`;
+  const tooltip = 'Estimated semantic relevance';
+  return `<span class="search-result-score" role="img" title="${tooltip}"
+    aria-label="${tooltip} ${percent === 100 ? 'over 99%' : label}">
+    <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke-width="1.75">
+      <circle cx="20" cy="20" r="19" stroke="var(--border)" />
+      <circle cx="20" cy="20" r="19" stroke="currentColor" pathLength="100"
+        stroke-dasharray="${Math.min(percent, 99)} 100" transform="rotate(-90 20 20)" />
+    </svg>
+    <span class="ui-text">${esc(label)}</span>
+  </span>`;
 }
 
 export function resultTitle(entry: Entry, heading = entry.h): string {
