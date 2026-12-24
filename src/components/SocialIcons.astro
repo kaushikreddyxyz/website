@@ -44,6 +44,7 @@ const brandIcons: Record<string, SvgComponent | undefined> = {
   {
     links.map((l) => {
       const key = l.label.toLowerCase().replace(/\s/g, "");
+      const booking = !crosspost && key === "cal";
       const BrandIcon = brandIcons[key];
       const ink = colors[key] || "currentColor";
       const svgClass = colors[key] ? "brand-icon" : undefined;
@@ -52,7 +53,9 @@ const brandIcons: Record<string, SvgComponent | undefined> = {
           class="icon-link"
           data-icon={key}
           href={l.url}
-          target="_blank"
+          target={booking ? undefined : "_blank"}
+          data-open-calendar={booking ? "" : undefined}
+          aria-haspopup={booking ? "dialog" : undefined}
           rel={crosspost ? "noopener" : "me noopener"}
           aria-label={l.label}
           title={crosspost ? undefined : l.label}
@@ -61,8 +64,6 @@ const brandIcons: Record<string, SvgComponent | undefined> = {
             <BrandIcon class="brand-icon" width={size} height={size} aria-hidden="true" />
           ) : (
             <svg class={svgClass} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-              {key === "github" && <circle cx="12" cy="12.5" r="11" fill="var(--icon-interior, none)" />}
-              {key === "x" && <polygon points="3,2 6.5,2 21,22 17.4,22" fill="var(--icon-interior, none)" />}
               <path d={paths[key] || ""} fill={ink} />
             </svg>
           )}

@@ -19,23 +19,23 @@ export const CAL_URL = `https://cal.com/${CAL_USERNAME}`;
 export const CONTACT_EMAIL = "kaushikreddyxyz@gmail.com";
 export const SUDO_MESSAGE = "Nice try. This incident will be reported.";
 
-// Public palette commands. The palette joins these descriptions to its local handlers.
+// Browse in this order. Aliases help find a command without adding rows.
 export const SITE_ACTIONS = [
-  { command: CAL_COMMAND, tool: "book_meeting", description: "Open my booking calendar", url: CAL_URL },
-  { command: "/feedback", tool: "send_feedback", description: "Open my feedback form for humans and AIs (new tab)", url: FEEDBACK_FORM_URL, tool_write: true },
-  { command: "/now", tool: "get_post", description: "See what I’m doing now", url: "/now/" },
-  { command: "/cite", tool: "get_citation", description: "Copy BibTeX for this page" },
-  { command: "/email", tool: "get_site_info", description: "Copy my email address", payload: CONTACT_EMAIL },
-  { command: "/latest", tool: "list_posts", description: "Open the newest post" },
-  { command: "/random", tool: "get_random_post", description: "Open a random post" },
-  { command: "/agents", aliases: ["/mcp"], tool: "get_site_info", description: "AI Agent Guide: HTTP, WebMCP and MCP", url: "/agents/" },
-  { command: "/url", tool: "get_post", description: "Copy URL for this page" },
-  { command: "/pdf", tool: "get_post", description: "Open this article as a PDF (new tab)" },
-  { command: "/md", tool: "get_post", description: "Open this page as Markdown (new tab)" },
-  { command: "/rss", tool: null, description: "Open the RSS feed (new tab)", url: "/rss.xml", newTab: true },
-  { command: "/pattern", tool: "search", description: "Use pattern search" },
-  { command: "/semantic", tool: "search", description: "Use semantic search" },
-  { command: "/theme", tool: null, description: "Switch between light and dark mode" },
-  { command: "/sudo", tool: "sudo", description: "Request elevated privileges" },
-  { command: EMBED_COMMAND, tool: "get_embed", description: "Copy embed code for this page" },
+  { group: "Tools", command: "/theme", aliases: ["/appearance", "/mode", "/color"], tool: null, description: "Switch between light and dark mode" },
+  { group: "Tools", command: "/semantic", aliases: ["/smart", "/meaning"], tool: "search", description: "Use semantic search" },
+  { group: "Tools", command: "/pattern", aliases: ["/grep", "/regex", "/standard"], tool: "search", description: "Use pattern search" },
+  { group: "Contact", command: CAL_COMMAND, aliases: ["/cal", "/book", "/meet", "/schedule"], tool: "book_meeting", description: "Open my booking calendar", url: CAL_URL },
+  { group: "Contact", command: "/email", aliases: ["/mail", "/contact"], tool: "get_site_info", description: "Copy my email address", payload: CONTACT_EMAIL },
+  { group: "Contact", command: "/feedback", aliases: ["/form", "/suggest", "/report"], tool: "send_feedback", description: "Open my feedback form for humans and AIs", url: FEEDBACK_FORM_URL, tool_write: true, newTab: true },
+  { group: "This page", command: "/pdf", aliases: ["/print"], tool: "get_post", description: "Open this article as a PDF", newTab: true },
+  { group: "This page", command: "/md", aliases: ["/markdown", "/raw"], tool: "get_post", description: "Open this page as Markdown", newTab: true },
+  { group: "This page", command: "/cite", aliases: ["/citation", "/bibtex"], tool: "get_citation", description: "Copy BibTeX for this page" },
+  { group: "This page", command: "/url", aliases: ["/link", "/share", "/permalink"], tool: "get_post", description: "Copy URL for this page" },
+  { group: "This page", command: EMBED_COMMAND, aliases: ["/iframe"], tool: "get_embed", description: "Copy embed code for this page" },
+  { group: "Explore", command: "/latest", aliases: ["/recent", "/newest"], tool: "list_posts", description: "Open the newest post" },
+  { group: "Explore", command: "/now", aliases: ["/current"], tool: "get_post", description: "See what I’m doing now", url: "/now/" },
+  { group: "Explore", command: "/agents", aliases: ["/mcp", "/api", "/guide"], tool: "get_site_info", description: "AI Agent Guide: HTTP, WebMCP and MCP", url: "/agents/" },
+  { group: "Explore", command: "/rss", aliases: ["/subscribe"], tool: null, description: "Open the RSS feed", url: "/rss.xml", newTab: true },
+  { group: "Explore", command: "/random", aliases: ["/surprise", "/shuffle"], tool: "get_random_post", description: "Open a random post" },
+  { group: "Extras", command: "/sudo", tool: "sudo", description: "Request elevated privileges" },
 ];

@@ -74,10 +74,11 @@ export const INTERNAL_SCOPES = [...WRITING_COLLECTIONS, 'now', 'home'];
 // profile-only: any typed query still lands on the profile.
 export const EXTERNAL: Record<
   string,
-  { name: string; profile: string; search?: (q: string) => string }
+  { name: string; profile: string; search?: (q: string) => string; aliases?: string[] }
 > = {
   x: {
     name: 'X',
+    aliases: ['twitter'],
     profile: 'https://x.com/kaushikreddyxyz',
     search: (q) => `https://x.com/search?q=${encodeURIComponent(`from:kaushikreddyxyz ${q}`)}`,
   },
@@ -201,7 +202,13 @@ export function filterSuggestions(pending: string): { chip: Chip; description: s
           ? `Search my ${destination.name}`
           : `Open my ${destination.name}`,
       })),
-    ].filter(({ chip }) => chip.value.startsWith(part));
+    ].filter(({ chip }) => {
+      if (chip.value.startsWith(part)) return true;
+      if (chip.kind !== 'external') return false;
+      // Full names find the existing short handle and never create a second chip.
+      const { name, aliases } = EXTERNAL[chip.value];
+      return name.toLowerCase().replaceAll(' ', '').startsWith(part) || aliases?.some(a => a.startsWith(part));
+    });
   }
   return knownTags().filter((value) => value.startsWith(part)).map((value) => ({
     chip: { kind: 'tag', value },

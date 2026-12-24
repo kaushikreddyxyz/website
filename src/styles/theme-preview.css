@@ -11,13 +11,8 @@
     --palette-backdrop: rgb(0 0 0 / 55%);
   }
 
-  /* Keep marks monochrome on orange. Crossposts still use brand colors. */
   [data-theme-preview="dark"] .site-footer {
     --link-highlight: color-mix(in srgb, var(--ink-on-accent) 15%, transparent);
-    --footer-active-ink: var(--ink-on-accent);
-    --footer-active-interior: var(--accent);
-    .brand-icon path { fill: currentColor; }
-    .brand-icon [data-cutout] { fill: var(--icon-surface); }
   }
 
   /* Override the light colors Shiki inlines on the block and each token. */

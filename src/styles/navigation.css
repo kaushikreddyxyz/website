@@ -199,8 +199,22 @@
 .site-footer .icon-link:focus-visible { outline-color: var(--ink-on-accent); }
 
 .site-footer .icon-link:is(:hover, :focus-visible) {
-  --icon-interior: var(--footer-active-interior, var(--ink-on-accent));
-  color: var(--footer-active-ink, var(--text));
+  position: relative;
+  isolation: isolate;
+  color: var(--text);
+}
+
+/* The page surface shows through each logo's natural cutouts. Keep it
+   inside the hit target, even when the footer wraps on narrow screens. */
+.site-footer .icon-link:is(:hover, :focus-visible)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(1.95em, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--bg);
 }
 
 @media (width < 480px) {

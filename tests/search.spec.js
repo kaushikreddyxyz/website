@@ -26,6 +26,33 @@ test.beforeEach(async ({ page }) => {
   await page.context().route('**/search/{vocab.json,m2v.bin}', route => route.fulfill({ status: 404 }));
 });
 
+test('palette groups commands, flags new tabs and keeps aliases out of labels', async ({ page }) => {
+  await page.goto('/blog/localizing-factual-recall/');
+  await page.keyboard.press('Control+k');
+  const palette = page.getByRole('dialog');
+  const input = palette.getByRole('combobox');
+  await input.fill('/');
+  await expect(palette.locator('.kbar-label')).toHaveText(['Tools', 'Contact', 'This page', 'Explore', 'Extras']);
+  const commands = palette.getByRole('option');
+  await expect(commands.first().locator('.kbar-cmd')).toHaveText('/theme');
+  // Astro dev omits generated PDFs. The built site offers them for this article.
+  const exports = await page.locator('.pdf-link a').count() ? ['/pdf', '/md'] : ['/md'];
+  await expect(commands.filter({ has: page.locator('.kbar-ext svg') }).locator('.kbar-cmd'))
+    .toHaveText(['/feedback', ...exports, '/rss']);
+  await expect(commands.filter({ hasText: 'Opens in a new tab' })).toHaveCount(exports.length + 2);
+  await expect(palette.locator('.kbar-results')).not.toContainText('/book');
+
+  for (const [query, name] of [
+    ['/c', '/calendar'], ['/book', '/calendar'], ['/mcp', '/agents'], ['/markdown', '/md'],
+    ['/bib', '/cite'], ['/standard', '/pattern'], ['/regex', '/pattern'], ['/link', '/url'],
+  ]) {
+    await input.fill(query);
+    await expect(palette.getByRole('option', { selected: true }).locator('.kbar-cmd')).toHaveText(name);
+    await input.press('Tab');
+    await expect(input).toHaveValue(name);
+  }
+});
+
 test('palette opens RSS and the appropriate Markdown link in a new tab', async ({ page }) => {
   // RSS and the index are generated at build time. Use plain text so neither
   // browser starts a download when checking the new tab's destination.
@@ -962,6 +989,50 @@ test('homepage calendar stays in place when the embed fails to load', async ({ p
   expect(context.pages()).toEqual([page]);
 });
 
+test('quick link, footer and palette request the same in-page calendar', async ({ page, context }) => {
+  await context.route('https://app.cal.com/embed/embed.js', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: 'window.calLoaded = true;',
+  }));
+  await page.goto('/');
+  const url = page.url();
+  await page.locator('.site-footer [data-icon="cal"]').click();
+  await page.waitForFunction(() => window.calLoaded);
+  await page.getByRole('button', { name: '/calendar' }).click();
+  await page.keyboard.press('Control+k');
+  const input = page.getByRole('dialog').getByRole('combobox');
+  await input.fill('/book');
+  await input.press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  const bookings = await page.evaluate(() => window.Cal.q
+    .filter(([action]) => action === 'modal').map(([, options]) => options.calLink));
+  expect(bookings).toEqual(Array(3).fill('kaushikreddyxyz'));
+  await expect(page).toHaveURL(url);
+  expect(context.pages()).toEqual([page]);
+});
+
+test('homepage theme button and palette agree about the next theme', async ({ page }) => {
+  await page.goto('/?theme=light');
+  const button = page.locator('.home-theme');
+  await expect(button).toHaveAccessibleName('Switch to dark mode');
+  await button.click();
+  await expect(button).toHaveAccessibleName('Switch to light mode');
+  await expect(button.locator('.sun')).toBeVisible();
+  await page.keyboard.press('Control+k');
+  const input = page.getByRole('dialog').getByRole('combobox');
+  for (const prefix of ['/ theme', '/light']) {
+    await input.fill(prefix);
+    await expect(page.getByRole('option')).toContainText('Switch to light mode');
+  }
+  await input.press('Enter');
+  await expect(button).toHaveAccessibleName('Switch to dark mode');
+  await expect(button.locator('.moon')).toBeVisible();
+  await expect(page).toHaveURL(/\?theme=light$/);
+  await page.keyboard.press('Control+k');
+  await input.fill('/theme');
+  await expect(page.getByRole('option')).toContainText('Switch to dark mode');
+});
+
 test('/theme switches the current page and favicon in place', async ({ page }) => {
   const article = '/blog/localizing-factual-recall/';
   await page.goto(article + '?theme=dark&preview=1#limitations');
@@ -1020,6 +1091,7 @@ test('/pdf follows the current article export and is absent without one', async 
     }, { times: 1 });
     await searchPDF(article);
     await expect(dialog.getByRole('option')).toContainText('PDF');
+    await expect(dialog.locator('.kbar-ext svg')).toBeVisible();
     const opened = context.waitForEvent('page');
     await input.press('Enter');
     const tab = await opened;
@@ -1042,6 +1114,13 @@ test('Elsewhere marks external suggestions and opens a profile directly from @',
   await expect(palette.getByRole('option').filter({ hasText: '@cal' })).toHaveCount(0);
   await expect(external.locator('.kbar-ext svg')).toHaveCount(await external.count());
   await expect(palette.getByRole('option').filter({ hasText: '@blog' }).locator('.kbar-ext')).toHaveCount(0);
+
+  for (const [hint, handle] of [
+    ['@twitter', '@x'], ['@lesswrong', '@lw'], ['@huggingface', '@hf'], ['@github', '@gh'],
+  ]) {
+    await palette.getByRole('combobox').fill(hint);
+    await expect(external.locator('.kbar-cmd')).toHaveText([handle]);
+  }
 
   const [profile] = await Promise.all([
     context.waitForEvent('page'),

@@ -2,6 +2,7 @@
    large square portrait left, name + bio + links right ── */
 
 .home {
+  position: relative;
   /* break out of the reading measure for the hero */
   width: min(92vw, 72rem);
   margin-left: 50%;
@@ -31,7 +32,31 @@
   margin: 0 0 1.1rem;
 }
 
+/* Beside the name on desktop, beside the portrait on small screens. */
+.home-theme {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  position: absolute;
+  top: 0;
+  /* Align the icon itself with the text edge. Its hit area uses the gutter. */
+  inset-inline-end: calc((var(--icon-size) - var(--tap-target)) / 2);
+  width: var(--tap-target);
+  height: var(--tap-target);
+  justify-content: center;
+  font-size: 1.125rem;
+}
+
+.home-theme[hidden],
+.home-theme .sun,
+[data-theme-preview="dark"] .home-theme .moon { display: none; }
+[data-theme-preview="dark"] .home-theme .sun { display: inline; }
+
 @media (min-width: 861px) {
+  .home-main { position: relative; }
+  .home-main h1 { padding-inline-end: var(--tap-target); }
+
   .home:has(> .portrait) {
     grid-template-columns: clamp(240px, 30vw, 26rem) minmax(0, 1fr);
   }
@@ -48,7 +73,8 @@
   }
 
   .home .portrait {
-    width: min(49.6vw, 14.4rem, 100%);
+    /* Leave room for the theme control beside a centered portrait. */
+    width: min(49.6vw, 14.4rem, max(40%, 100% - 2 * var(--tap-target)));
     justify-self: center;
   }
 
@@ -58,6 +84,8 @@
     font-size: clamp(2rem, 8.5vw, 2.95rem);
     overflow-wrap: anywhere;
   }
+
+  .home:not(:has(.portrait)) h1 { padding-inline: var(--tap-target); }
 }
 
 .home-bio,

@@ -20,6 +20,23 @@ test('homepage quick links fit one line and selected writing links to the articl
   await expect(page.locator('.post-header h1')).toHaveText(title);
 });
 
+test('the theme button clears the portrait and name when the home layout stacks', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [175, 320, 860, 861, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const button = await page.locator('.home-theme').boundingBox();
+    expect(button.x + button.width).toBeLessThanOrEqual(width);
+    const edge = await page.locator(width > 860 ? '.home h1' : '.portrait').evaluate(el => {
+      const range = document.createRange();
+      if (el.matches('img')) range.selectNode(el);
+      else range.selectNodeContents(el);
+      return range.getBoundingClientRect().right;
+    });
+    expect(edge).toBeLessThanOrEqual(button.x);
+  }
+});
+
 test('collection and tag indexes stack dates over word counts', async ({ page }) => {
   for (const path of ['/blog/', '/notes/', '/research/', '/tags/mech-interp/']) {
     await page.goto(path);

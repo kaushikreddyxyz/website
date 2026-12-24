@@ -278,6 +278,25 @@
   font-family: var(--ui-font);
 }
 
+/* Browse by function on a wide palette. Keep the description under the
+   command on phones and let it wrap clear of the new-tab icon. */
+.kbar[data-view="commands"] .kbar-label {
+  padding-inline-start: calc(0.6rem + var(--highlight-rule-width));
+}
+
+.kbar[data-view="commands"] .kbar-snippet {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (width > 480px) {
+  .kbar[data-view="commands"] .kbar-main {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    align-items: baseline;
+  }
+}
+
 @media (max-width: 480px) {
   .kbar-item:has(.search-result-meta) {
     display: grid;

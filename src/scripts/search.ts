@@ -15,7 +15,7 @@ import {
 } from './search-controls';
 import { appleKeyboard } from './keyboard';
 import { initSearchPage } from './search-page';
-import { createPaletteCommands } from './palette-commands';
+import { createPaletteCommands, matchingCommands } from './palette-commands';
 import {
   chipHTML, esc, formatMatchCount, indexMessage, markMatches,
   noResults, pageCountHeading, pageCountHTML, resultMeta,
@@ -54,6 +54,7 @@ type Row =
   | { kind: 'run'; run: () => void; keep?: boolean; command?: string };
 
 const commands = createPaletteCommands(switchPaletteMode);
+const externalIndicator = `<span class="kbar-ext">${I_EXTERNAL}<span class="visually-hidden">Opens in a new tab</span></span>`;
 const patterns = new PatternSearch();
 
 let overlay: HTMLDivElement | null = null;
@@ -357,22 +358,27 @@ function render(): void {
   };
 
   // Only a single leading slash token opens the command view.
-  if (/^\/[a-z-]*\s*$/i.test(raw)) {
+  if (/^\/\s*[a-z-]*\s*$/i.test(raw)) {
     patterns.cancel();
     cancelSearch('palette');
     setPaletteView('commands');
-    const part = raw.trim().toLowerCase().replace(/^\/standard$/, '/pattern');
-    commands.filter(({ name, aliases }) => name.startsWith(part) || aliases?.some(a => a.startsWith(part))).forEach(({ name, description, run, keep }) => {
+    const part = '/' + raw.slice(1).trim().toLowerCase();
+    let previousGroup: string | undefined;
+    for (const { name, description, group, run, keep, newTab } of matchingCommands(commands, part)) {
+      if (part === '/' && group !== previousGroup) {
+        html.push(`<li class="kbar-label" aria-hidden="true">${esc(group)}</li>`);
+        previousGroup = group;
+      }
       rows.push({ kind: 'run', command: name, run, keep });
       html.push(
         rowHTML(
           rows.length - 1,
           `<span class="kbar-cmd">${esc(name)}</span>`,
           esc(description),
-          `<span class="kbar-go">${key(K_RETURN)}</span>`
+          newTab ? externalIndicator : `<span class="kbar-go">${key(K_RETURN)}</span>`
         )
       );
-    });
+    }
     paletteResultsMessage = rows.length ? null : {
       kind: 'empty',
       text: 'No matching commands.',
@@ -407,7 +413,6 @@ function render(): void {
     html.push(`<li class="kbar-label count-heading" aria-hidden="true"><span>${label}</span>${pageCountHeading(unit)}</li>`);
   }
   let elsewhereShown = false;
-  const externalIndicator = `<span class="kbar-ext">${I_EXTERNAL}<span class="visually-hidden">Opens in a new tab</span></span>`;
   const showElsewhere = () => {
     if (!elsewhereShown) html.push('<li class="kbar-label" aria-hidden="true">Elsewhere</li>');
     elsewhereShown = true;

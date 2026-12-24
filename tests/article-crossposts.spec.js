@@ -21,48 +21,39 @@ test('profile icons render once in the shared footer without JavaScript or icon 
   }
 });
 
-test('only active light-mode footer logos fill their cutouts white', async ({ page }) => {
-  await page.goto('/blog/localizing-factual-recall/');
-  for (const key of ['github', 'x', 'lesswrong', 'linkedin']) {
-    const link = page.locator(`.site-footer [data-icon="${key}"]`);
-    const interior = link.locator('svg > :first-child');
-    await expect(interior).toHaveCSS('fill', 'none');
-    await link.hover();
-    await expect(interior).toHaveCSS('fill', 'rgb(255, 255, 255)');
-    const ink = key === 'linkedin' ? 'rgb(10, 102, 194)' : 'rgb(53, 53, 53)';
-    await expect(link.locator('svg path')).toHaveCSS('fill', ink);
-    await page.mouse.move(0, 0);
-    await expect(interior).toHaveCSS('fill', 'none');
+test('only the active footer logo gets a contrasting surface in each theme', async ({ page }) => {
+  const surface = link => link.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
+  for (const theme of ['light', 'dark']) {
+    await page.goto('/blog/localizing-factual-recall/?theme=' + theme);
+    const light = theme === 'light';
+    const paper = light ? 'rgb(255, 255, 255)' : 'rgb(24, 24, 24)';
+    const ink = light ? 'rgb(53, 53, 53)' : 'rgb(233, 233, 233)';
+    const footer = page.locator('.site-footer');
+    const face = footer.locator('[data-icon="huggingface"]');
+    await expect(face.locator('[data-halo]')).toHaveCount(0);
+    await expect(face.locator('[data-cutout]').first()).toHaveCSS('fill',
+      light ? 'rgb(42, 122, 87)' : 'rgb(252, 102, 3)');
+    for (const key of ['github', 'x', 'lesswrong', 'scholar', 'linkedin']) {
+      const link = footer.locator('[data-icon="' + key + '"]');
+      const mark = link.locator('svg path').first();
+      await expect(mark).toHaveCSS('fill', paper);
+      await link.hover();
+      expect(await surface(link)).toBe(paper);
+      const active = { linkedin: 'rgb(10, 102, 194)', scholar: 'rgb(119, 169, 249)' };
+      await expect(mark).toHaveCSS('fill', active[key] ?? ink);
+      await page.mouse.move(0, 0);
+      expect(await surface(link)).toBe('rgba(0, 0, 0, 0)');
+    }
+    const crosspost = page.locator('.post-crossposts [data-icon="lesswrong"]');
+    await crosspost.hover();
+    expect(await surface(crosspost)).toBe('rgba(0, 0, 0, 0)');
+    await page.keyboard.press('Tab');
+    const logo = footer.locator('[data-icon="linkedin"]');
+    await logo.focus();
+    await expect(logo).toHaveCSS('outline-color', paper);
+    await expect(logo.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(255, 255, 255)');
+    expect(await surface(logo)).toBe(paper);
   }
-
-  const crosspost = page.locator('.post-crossposts [data-icon="lesswrong"]');
-  await crosspost.hover();
-  await expect(crosspost.locator('svg > :first-child')).toHaveCSS('fill', 'none');
-  await page.keyboard.press('Tab');
-  const footer = page.locator('.site-footer [data-icon="lesswrong"]');
-  await footer.focus();
-  await expect(footer.locator('svg > :first-child')).toHaveCSS('fill', 'rgb(255, 255, 255)');
-});
-
-test('dark-mode footer logos keep their cutouts on hover and keyboard focus', async ({ page }) => {
-  await page.goto('/?theme=dark');
-  const footer = page.locator('.site-footer');
-  const ink = 'rgb(24, 24, 24)';
-  const orange = 'rgb(252, 102, 3)';
-  await expect(footer).toHaveCSS('background-color', orange);
-  for (const key of ['github', 'x', 'lesswrong', 'linkedin']) {
-    const link = footer.locator(`[data-icon="${key}"]`);
-    await link.hover();
-    await expect(link.locator('svg path')).toHaveCSS('fill', ink);
-    await expect(link.locator('svg > :first-child')).toHaveCSS('fill', orange);
-  }
-  await page.mouse.move(0, 0);
-  await page.keyboard.press('Tab');
-  const logo = footer.locator('[data-icon="linkedin"]');
-  await logo.focus();
-  await expect(logo).toHaveCSS('outline-color', ink);
-  await expect(logo.locator('svg path')).toHaveCSS('fill', ink);
-  await expect(logo.locator('svg > :first-child')).toHaveCSS('fill', orange);
 });
 
 test('crosspost and footer logos use the same proportions at different text sizes', async ({ page }) => {
@@ -93,12 +84,16 @@ test('arXiv uses the interlocking SVG on white and green without a font glyph', 
   await expect(mark.locator('svg path')).toHaveCount(3);
   await expect(mark.locator('svg text')).toHaveCount(0);
   await expect(mark.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(255, 255, 255)');
+  await mark.hover();
+  await expect(mark.locator('path').first()).toHaveCSS('fill', 'rgb(179, 27, 27)');
+  await expect(mark.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(171, 171, 171)');
+  await page.mouse.move(0, 0);
   await mark.evaluate(el => document.querySelector('.site-footer .icon-row').append(el.cloneNode(true)));
   const footer = page.locator('.site-footer [data-icon="arxiv"]');
   await expect(footer.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(42, 122, 87)');
   await footer.focus();
-  await expect(footer.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(255, 255, 255)');
-  await expect(footer.locator('path').first()).toHaveCSS('fill', 'rgb(53, 53, 53)');
+  await expect(footer.locator('[data-cutout]')).toHaveCSS('fill', 'rgb(171, 171, 171)');
+  await expect(footer.locator('path').first()).toHaveCSS('fill', 'rgb(179, 27, 27)');
 });
 
 test('crosspost icons follow mobile footnotes and reveal their colors without a tooltip', async ({ page, request }) => {

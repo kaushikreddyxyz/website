@@ -160,8 +160,6 @@ details[open] > summary.menu-choice {
   fill: var(--icon-surface);
 }
 
-.icon-link:is(:hover, :focus-visible) [data-halo] { display: none; }
-
 .icon-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
@@ -171,7 +169,7 @@ details[open] > summary.menu-choice {
    and fine linework get the same optical correction wherever they appear. */
 .icon-link:is([data-icon="cal"], [data-icon="linkedin"]) { --icon-size: 1.05em; }
 .icon-link[data-icon="huggingface"] { --icon-size: 1.35em; }
-.icon-link[data-icon="lesswrong"] { --icon-size: 1.5em; }
+.icon-link[data-icon="lesswrong"] { --icon-size: 1.4em; }
 
 .nav-search svg,
 .icon-link svg {
