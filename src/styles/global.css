@@ -51,6 +51,8 @@
   --wrapped-row: 2.3rem;
   --chrome-inset: clamp(10px, 3vw, 20px);
   --icon-size: 1.2em;
+  --inline-icon-size: 0.86em;
+  --inline-icon-gap: 0.24em;
   --footer-gap: 4rem;
   --radius-small: 0.4rem;
   --radius-medium: 0.7rem;
@@ -113,6 +115,33 @@ textarea {
 .ui-text {
   display: inline-block;
   text-decoration: inherit;
+}
+
+/* Pair text and an SVG with .with-icon. Menu controls do this automatically.
+   The gap comes from layout, never from a space typed beside the icon. */
+:where(.with-icon, .menu-action:has(> svg), .menu-choice:has(> svg)):not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--inline-icon-gap);
+}
+
+/* Arrows have more empty space inside their viewBox than the export icons. */
+:where(.sort-arrow, .kbar-full-search, .kbar-more, .post-content summary) {
+  --inline-icon-size: 1em;
+  --inline-icon-gap: 0.27em;
+}
+
+:where(.with-icon, .menu-action, .menu-choice) > svg,
+.inline-icon, .sort-arrow, .copy-inline > svg, .summary-chevron {
+  flex: none;
+  width: var(--inline-icon-size);
+  height: var(--inline-icon-size);
+}
+
+/* In running text, center the icon on the capitals of the surrounding font. */
+.inline-icon, .sort-arrow, .summary-chevron {
+  display: inline-block;
+  vertical-align: calc((1cap - var(--inline-icon-size)) / 2);
 }
 
 /* Scale compact UI text vertically without changing horizontal layout. */
@@ -615,7 +644,11 @@ details[open] > summary.menu-choice,
   margin-top: 0.6rem;
 }
 
-.home-quick-links :is(a, button) { min-block-size: 44px; }
+.home-quick-links :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
 
 .home-quick-links button { color: var(--accent); }
 
@@ -975,20 +1008,6 @@ details[open] > summary.menu-choice,
   font: inherit;
   cursor: pointer;
   scale: none;
-}
-
-.home-quick-links :is(a, button),
-.export-action:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.24em;
-}
-
-.home-quick-links svg,
-.export-action svg {
-  flex: none;
-  width: 0.86em;
-  height: 0.86em;
 }
 
 @media (pointer: coarse) {
@@ -1584,7 +1603,7 @@ details[open] > summary.menu-choice,
 .post-content details details { margin-inline-start: 1em; }
 .post-content details > summary {
   /* Reserve the icon's width so it never wraps onto a line of its own. */
-  --chevron-space: 1.35em;
+  --chevron-space: calc(var(--inline-icon-size) + var(--inline-icon-gap));
   padding-inline-end: var(--chevron-space);
   cursor: pointer;
   color: var(--accent);
@@ -1593,9 +1612,7 @@ details[open] > summary.menu-choice,
 }
 .post-content summary::-webkit-details-marker { display: none; }
 .summary-chevron {
-  display: inline-block;
-  margin-inline: 0.35em calc(-1 * var(--chevron-space));
-  vertical-align: -0.15em;
+  margin-inline: var(--inline-icon-gap) calc(-1 * var(--chevron-space));
 }
 
 /* All disclosures use the right-facing icon, turning down when expanded. */
@@ -1866,9 +1883,7 @@ details[open] > summary > .summary-chevron,
 }
 
 .nav-search {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.22em;
+  --inline-icon-size: var(--icon-size);
   background: none;
   border: none;
   font-size: inherit;
@@ -1982,6 +1997,8 @@ details[open] > summary > .summary-chevron,
   min-width: 0;
   overflow: hidden;
 }
+
+.filter-chip > span > .inline-icon { margin-inline-start: var(--inline-icon-gap); }
 
 .kbar-chip button {
   display: inline-grid;
@@ -2145,6 +2162,8 @@ details[open] > summary > .summary-chevron,
 
 .kbar-key svg {
   display: block;
+  width: 11px;
+  height: 11px;
 }
 
 /* Return-key affordance: only the highlighted row shows it. */
@@ -2201,6 +2220,7 @@ details[open] > summary > .summary-chevron,
 }
 
 .kbar-more {
+  column-gap: var(--inline-icon-gap);
   font-size: 0.85rem;
   color: var(--accent);
 }
@@ -2891,16 +2911,10 @@ details[open] > summary > .summary-chevron,
 }
 
 .sort-arrow {
-  display: inline-grid;
-  inline-size: 12px;
-  block-size: 12px;
-  vertical-align: -0.14em;
+  margin-inline-start: var(--inline-icon-gap);
 }
 
-.sort-arrow svg {
-  inline-size: 100%;
-  block-size: 100%;
-}
+.sort-arrow svg, .kbar-more-arrow svg, .kbar-full-search svg { display: block; }
 
 .sp-view button[aria-pressed="true"],
 .kbar-mode:is([aria-pressed="true"], [aria-current="page"]) {
@@ -3067,10 +3081,6 @@ details[open] > summary > .summary-chevron,
   border-radius: var(--radius-small);
   font-size: 0.82rem;
   white-space: nowrap;
-}
-
-.kbar-full-search > [aria-hidden] {
-  margin-inline-start: 0.18rem;
 }
 
 .kbar-hints span {
@@ -3275,8 +3285,6 @@ details[open] > summary > .summary-chevron,
   }
 
   .kbar-full-search:not([hidden]) {
-    display: inline-flex;
-    align-items: center;
     min-block-size: 36px;
   }
 
@@ -3444,21 +3452,33 @@ details[open] > summary > .summary-chevron,
 /* ── Copyable unit: any [data-copy] element grows a small copy button.
    Inline by default; add .copy-block for a standalone block form. ── */
 
+/* A final copy marker belongs to the preceding address. Reserve space on
+   its paragraph so the browser wraps the address and icon together. */
+p:has(> .prose-text > .copyable:last-child),
+.copyable:not(.copy-block) {
+  padding-inline-end: calc(var(--inline-icon-size) + var(--inline-icon-gap));
+  overflow-wrap: anywhere;
+}
+.prose-text > .copyable:last-child { padding-inline-end: 0; }
+
+.copy-label:not(.copy-block) {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
+.copyable:not(.copy-block) > .copy-inline {
+  position: absolute;
+  margin-inline-start: var(--inline-icon-gap);
+  margin-block-start: calc((1lh - var(--inline-icon-size)) / 2);
+}
+
 .copy-inline {
   background: none;
   border: none;
   padding: 0;
-  font-size: inherit;
-  margin-inline-start: 0.5em;
-}
-
-/* Standalone icon beside ordinary Markdown text. */
-.copy-solo {
+  font: inherit;
   color: var(--muted);
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  vertical-align: -0.08em;
   transition: color 120ms;
 }
 
@@ -3482,10 +3502,6 @@ details[open] > summary > .summary-chevron,
   margin: 1.2rem 0;
   font-family: var(--mono);
   font-size: 0.85em;
-}
-
-.copy-block .copy-inline {
-  margin-inline-start: 0;
 }
 
 /* ── Copy toast (site-standard feedback for all click-to-copy) ── */

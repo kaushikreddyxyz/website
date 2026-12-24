@@ -28,7 +28,7 @@ const selected = (await Promise.all(collections.map(collection =>
           <span><span class="text-link">/calendar</span></span>
         </button>
         <a class="link-target" href="/now/"><span><span class="text-link">/now</span></span></a>
-        <a class="link-target" href={FEEDBACK_FORM_URL} target="_blank" rel="noopener" aria-label="/feedback (opens in a new tab)">
+        <a class="link-target with-icon" href={FEEDBACK_FORM_URL} target="_blank" rel="noopener" aria-label="/feedback (opens in a new tab)">
           <span><span class="text-link">/feedback</span></span><Fragment set:html={I_EXTERNAL} />
         </a>
       </nav>

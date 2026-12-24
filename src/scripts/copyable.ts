@@ -13,17 +13,13 @@ function initCopyables(): void {
   document.querySelectorAll<HTMLElement>('[data-copy]').forEach((el) => {
     if (el.querySelector(':scope > .copy-inline')) return;
     el.classList.add('copyable');
+    el.classList.toggle('copy-label', !!el.textContent?.trim());
 
     const label = el.getAttribute('data-copy-label');
-    // Empty element -> standalone icon button: the payload lives in the
-    // data-copy attribute and the display text (if any) is written as
-    // ordinary markdown beside it, fully detached from what is copied.
-    const solo = (el.textContent?.trim() || '') === '';
     const btn = makeCopyButton({
-      className: solo ? 'copy-inline copy-solo' : 'copy-inline',
+      className: 'copy-inline',
       label: label ? `Copy ${label}` : 'Copy',
       toastMsg: label ? `Copied ${label}` : 'Copied',
-      size: 13,
       // The button contributes no text nodes, so textContent stays clean.
       getPayload: () =>
         el.getAttribute('data-copy') || el.textContent?.trim() || '',

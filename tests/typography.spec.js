@@ -444,6 +444,47 @@ async function expectMenuAction(control, color = 'rgb(101, 101, 101)') {
   }
 }
 
+test('inline icons scale with the label and leave standalone SVGs alone', async ({ page }) => {
+  await page.goto('/blog/stress-test/');
+  await page.locator('main').evaluate(main => main.insertAdjacentHTML('beforeend', `
+    <span class="with-icon"><span>Preview</span> <svg width="30" height="30"></svg></span>
+    <svg class="figure-example" width="90" height="40"></svg>`));
+  await expect(page.locator('.figure-example')).toHaveCSS('width', '90px');
+  for (const pair of [page.locator('main > .with-icon'), page.locator('.export-action').first()]) {
+    for (const [size, family] of [[14, 'var(--sans)'], [22, 'var(--serif)'], [28, 'monospace']]) {
+      const metrics = await pair.evaluate((el, [size, family]) => {
+        Object.assign(el.style, { fontSize: size + 'px', fontFamily: family });
+        const label = el.querySelector('span').getBoundingClientRect();
+        const icon = el.querySelector('svg').getBoundingClientRect();
+        return { width: icon.width, gap: icon.left - label.right,
+          offset: (icon.top + icon.bottom - label.top - label.bottom) / 2 };
+      }, [size, family]);
+      expect(metrics.width).toBeCloseTo(0.86 * size, 1);
+      expect(metrics.gap).toBeCloseTo(0.24 * size, 1);
+      expect(Math.abs(metrics.offset)).toBeLessThan(0.1);
+    }
+  }
+});
+
+test('a trailing copy icon stays beside a wrapped address', async ({ page }) => {
+  await page.setViewportSize({ width: 280, height: 760 });
+  for (const path of ['/agents/', '/']) {
+    await page.goto(path);
+    const icon = page.locator('p .copy-inline svg').first();
+    await expect(icon).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const fits = await icon.evaluate(svg => {
+      const address = svg.closest('[data-copy]').previousElementSibling;
+      const last = [...address.getClientRects()].at(-1);
+      const box = svg.getBoundingClientRect();
+      const gap = (box.left - last.right) / box.width;
+      return gap > 0.2 && gap < 0.4 && box.right <= innerWidth &&
+        box.top < last.bottom && box.bottom > last.top;
+    });
+    expect(fits).toBe(true);
+  }
+});
+
 test('only the selected sort label is underlined', async ({ page }) => {
   await page.goto('/blog/');
   const sort = page.locator('.sort-controls');
@@ -456,6 +497,11 @@ test('only the selected sort label is underlined', async ({ page }) => {
     await expect(current).toHaveText(name);
     await expect(current).toHaveCSS('text-decoration-line', 'underline');
     await expect(control.locator('.sort-arrow')).toHaveCSS('text-decoration-line', 'none');
+    const size = parseFloat(await control.evaluate(el => getComputedStyle(el).fontSize));
+    const label = await control.locator('.ui-text').boundingBox();
+    const arrow = await control.locator('.sort-arrow svg').boundingBox();
+    expect(arrow.width).toBeCloseTo(size, 1);
+    expect(arrow.x - label.x - label.width).toBeCloseTo(0.27 * size, 1);
   }
 });
 

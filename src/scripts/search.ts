@@ -137,7 +137,7 @@ function buildUI(): void {
           <span class="kbar-row-hint kbar-complete" hidden><span class="ui-text">Complete</span> ${key(K_TAB)}</span>
           <span><span class="kbar-hint-escape ui-text">Close</span> ${key('<span class="ui-text">esc</span>')}</span>
         </div>
-        <a class="kbar-full-search menu-action" href="/search/"><span class="ui-text">Full search</span> <span aria-hidden="true">${ARROW_RIGHT}</span></a>
+        <a class="kbar-full-search menu-action with-icon" href="/search/"><span class="ui-text">Full search</span> <span aria-hidden="true">${ARROW_RIGHT}</span></a>
       </div>
     </div>`;
   document.body.appendChild(overlay);
