@@ -68,9 +68,19 @@ const { page, wordpress } = Astro.props;
         transform-origin: left;
       }
       @media (min-aspect-ratio: 0.95) and (max-aspect-ratio: 1.05) and (max-width: 360px) {
+        /* Square hosts shrink both dimensions. Keep the title readable as space runs out. */
+        html { font-size: clamp(85%, 5.5vmin, 100%); }
         .card { min-block-size: 100vh; padding: clamp(.875rem, 6vw, 1.35rem); }
         .meta { margin-block-end: 1rem; }
         h1 { font-size: clamp(1.25rem, 7vw, 1.65rem); text-wrap: balance; }
+        @media (width < 15rem) {
+          .meta ~ p { display: none; }
+        }
+        @media (width < 12rem) {
+          .meta, p { display: none; }
+          .card { padding: 0.5rem; }
+          h1 { font-size: clamp(1rem, 10vmin, 1.25rem); }
+        }
       }
     </style>
   </head>

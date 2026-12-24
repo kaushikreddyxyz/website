@@ -22,10 +22,15 @@ test('a square embed honors both limits and fits its host column', async ({ page
   const frame = page.locator('iframe');
   const link = page.frameLocator('iframe').getByRole('link', { name: card.title });
   await expect(link).toBeVisible();
-  for (const width of [360, 300]) {
+  for (const width of [360, 300, 250, 240, 220, 160, 360]) {
     await page.locator('main').evaluate((el, w) => { el.style.width = w + 'px'; }, width);
     await expect(frame).toHaveCSS('width', width + 'px');
     await expect(frame).toHaveCSS('height', width + 'px');
+    await link.evaluate(() => document.fonts.ready);
     await expect(link).toHaveCSS('height', width + 'px');
+    await expect(link.locator('h1')).toHaveText(card.title);
+    await expect(link.locator('.meta')).toBeVisible({ visible: width >= 192 });
+    await expect(link.locator('p')).toBeVisible({ visible: width >= 240 });
+    expect(await link.evaluate(el => Math.max(el.scrollWidth, el.scrollHeight))).toBe(width);
   }
 });
