@@ -34,6 +34,9 @@
 
 /* Beside the name on desktop, beside the portrait on small screens. */
 .home-theme {
+  /* Keep this secondary control quieter than the profile links. */
+  --icon-size: 1em;
+  color: color-mix(in srgb, var(--muted) 80%, var(--bg));
   border: 0;
   padding: 0;
   background: none;

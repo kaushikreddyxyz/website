@@ -26,6 +26,8 @@ test('the theme button clears the portrait and name when the home layout stacks'
   for (const width of [175, 320, 860, 861, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const button = await page.locator('.home-theme').boundingBox();
+    expect(button.width).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeGreaterThanOrEqual(44);
     expect(button.x + button.width).toBeLessThanOrEqual(width);
     const edge = await page.locator(width > 860 ? '.home h1' : '.portrait').evaluate(el => {
       const range = document.createRange();
