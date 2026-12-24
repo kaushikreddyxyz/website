@@ -20,6 +20,8 @@ test('a delayed outline module leaves the first mobile heading in place', async 
   let initialGap;
   try {
     await expect(heading).toBeVisible();
+    // Navigation commits before the stylesheet arrives. Measure the styled page with the module still blocked.
+    await expect(outline).toHaveCSS('display', 'none');
     await expect(outline).not.toHaveAttribute('data-ready', '');
     initialGap = await gap();
   } finally {
