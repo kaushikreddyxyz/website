@@ -1,14 +1,13 @@
 // Enhance the server-rendered outline. Heading IDs and native fragment links
 // stay the source of truth for direct links, history and keyboard navigation.
-function initOutline(nav: HTMLElement): void {
+export function initOutline(nav: HTMLElement, content: HTMLElement): void {
+  const article = nav.closest('article')!;
   const panel = nav.querySelector('details')!;
   const summary = panel.querySelector('summary')!;
   const caption = summary.querySelector('.outline-caption')!;
   const title = caption.textContent;
   const pinned = nav.hasAttribute('data-pinned');
   const progress = nav.querySelector('progress')!;
-  const article = nav.closest('article')!;
-  const content = article.querySelector<HTMLElement>('.post-content')!;
   const scrollArea = nav.querySelector<HTMLElement>('.outline-scroll')!;
   const links = [...nav.querySelectorAll<HTMLAnchorElement>('.outline-row a')];
   const sections = links.flatMap(link => {
@@ -178,5 +177,3 @@ function initOutline(nav: HTMLElement): void {
     if (!wide.matches && panel.open && !nav.contains(event.target as Node)) panel.open = false;
   });
 }
-
-document.querySelectorAll<HTMLElement>('.article-outline').forEach(initOutline);

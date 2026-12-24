@@ -2,7 +2,7 @@ import { bibtex } from '../lib/citation';
 import { markdownViewPath } from '../lib/format';
 import { index, loadIndex } from '../lib/search-engine';
 import type { SearchMode } from '../lib/search-matching';
-import { SITE_ACTIONS, FEEDBACK_FORM_URL, CAL_COMMAND, CAL_USERNAME, CONTACT_EMAIL, EMBED_COMMAND, SUDO_MESSAGE } from '../lib/site-actions.mjs';
+import { SITE_ACTIONS, FEEDBACK_FORM_URL, CAL_COMMAND, CAL_USERNAME, CONTACT_EMAIL, EMBED_COMMAND, SUDO_MESSAGE, WRITING_COLLECTIONS } from '../lib/site-actions.mjs';
 import { copyText } from './copy-core';
 import { toast } from './toast';
 import { toggleFontLab } from './fontlab';
@@ -92,7 +92,7 @@ async function openPost(choice: 'latest' | 'random') {
   // A post can have many matching sections. Count each page once.
   const posts = new Map<string, string>();
   for (const { u, d } of index.entries) {
-    if (d && /^\/(blog|notes|research)\//.test(u)) posts.set(u.split('#')[0], d);
+    if (d && WRITING_COLLECTIONS.some(section => u.startsWith(`/${section}/`))) posts.set(u.split('#')[0], d);
   }
   if (!posts.size) return toast('No published posts yet.');
   const candidates = [...posts];

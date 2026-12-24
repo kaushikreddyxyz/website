@@ -2,7 +2,7 @@ import { indexFacets } from '../lib/search-engine';
 import { collectFacetPages, type Entry } from '../lib/search-matching';
 import {
   chipLabel, filterSuggestions, hasChip, INTERNAL_SCOPES, isFilterCompletionKey,
-  pendingToken, wireSearchInput, type Chip,
+  pendingToken, wireChipRemoval, wireSearchInput, type Chip,
 } from './search-controls';
 import { chipHTML, esc, pageCountHeading, pageCountHTML, pageUnitHTML } from './search-presentation';
 
@@ -20,7 +20,7 @@ function sidebarGroup(kind: 'scope' | 'tag', values: string[]): string {
       id="sp-facet-${kind}-${esc(encodeURIComponent(value))}" data-kind="${kind}" data-value="${esc(value)}">
       <span>${isTag ? '#' : ''}${esc(value)}</span>${pageCountHTML(0)}</button>`
   ).join('');
-  const heading = `<p class="count-heading"><button type="button" class="sp-facet-label" data-filter-prefix="${isTag ? '#' : '@'}"
+  const heading = `<p class="count-heading"><button type="button" class="sp-facet-label menu-choice" data-filter-prefix="${isTag ? '#' : '@'}"
     aria-label="Filter by ${isTag ? 'tag' : 'section'}"><span class="ui-text">${isTag ? 'Tags' : 'Section'}</span></button>${pageCountHeading('Matching pages')}</p>`;
   return `<div class="sp-facet-group" data-facet-group="${kind}" role="group" aria-label="${isTag ? 'Tags' : 'Sections'}">${heading}${buttons}</div>`;
 }
@@ -128,9 +128,6 @@ export function initPageFilters(root: HTMLElement, spInput: HTMLInputElement, pa
     const nextPrefix = token && matchingLabels.size ? token.prefix : '';
     if (filterPrefix !== nextPrefix) dismissedPrefix = '';
     filterPrefix = nextPrefix;
-    const editingPrefix = token && token.prefix !== dismissedPrefix ? token.prefix[0] : '';
-    root.toggleAttribute('data-section-active', editingPrefix === '@' || pageChips.some((chip) => chip.kind === 'scope'));
-    root.toggleAttribute('data-tag-active', editingPrefix === '#' || pageChips.some((chip) => chip.kind === 'tag'));
     const candidate = token && document.activeElement === spInput ? chosenFilter(token.prefix) : undefined;
     if (inlineFilters) {
       renderedSidebar = undefined;
@@ -189,20 +186,21 @@ export function initPageFilters(root: HTMLElement, spInput: HTMLInputElement, pa
         else spInput.focus({ preventScroll: true });
       }
     }
+    // A shortcut starts a filter. It isn't a toggle, so aria-pressed would mislead.
+    const editingPrefix = token && token.prefix !== dismissedPrefix ? token.prefix[0] : '';
+    for (const shortcut of root.querySelectorAll<HTMLButtonElement>('[data-filter-prefix]')) {
+      const prefix = shortcut.dataset.filterPrefix!;
+      shortcut.toggleAttribute('data-active', editingPrefix === prefix || pageChips.some(chip => chipLabel(chip).startsWith(prefix)));
+    }
     markFacetCursor(candidate
       ? facetButtons().find((button) => facetLabel(button) === chipLabel(candidate))
       : undefined);
   };
 
   let debounce: ReturnType<typeof setTimeout>;
-  spChips.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest('[data-chip]') as HTMLElement | null;
-    if (btn) {
-      pageChips.splice(Number(btn.dataset.chip), 1);
-      paintChips();
-      paint();
-      spInput.focus();
-    }
+  wireChipRemoval(spChips, spInput, pageChips, () => {
+    paintChips();
+    paint();
   });
   root.addEventListener('mousedown', (event) => {
     if (inlineFilters && !spFacets.hidden && (event.target as HTMLElement).closest('a,button')) {
@@ -329,16 +327,6 @@ export function initPageFilters(root: HTMLElement, spInput: HTMLInputElement, pa
       }
     } else if (isFilterCompletionKey(e, spInput, prefix)) {
       if (commitFilter()) e.preventDefault();
-    } else if (
-      e.key === 'Backspace' &&
-      spInput.selectionStart === 0 &&
-      spInput.selectionEnd === 0 &&
-      pageChips.length
-    ) {
-      e.preventDefault();
-      pageChips.pop();
-      paintChips();
-      paint();
     }
   });
 

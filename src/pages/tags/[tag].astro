@@ -1,45 +1,16 @@
 ---
-import { getCollection } from "astro:content";
-import PostListItem from "../../components/PostListItem.astro";
-import SortControls from "../../components/SortControls.astro";
-import Base from "../../layouts/Base.astro";
+import Listing from "../../layouts/Listing.astro";
+import { writingByTag } from "../../lib/catalog";
 import { tagPage } from "../../lib/embed-pages";
 
 export async function getStaticPaths() {
-  const collections = ["blog", "notes", "research"] as const;
-  const all = (
-    await Promise.all(
-      collections.map(async (c) =>
-        (await getCollection(c, ({ data }) => !data.draft)).map((post) => ({
-          collection: c,
-          post,
-        }))
-      )
-    )
-  ).flat();
-  const tags = new Set<string>();
-  all.forEach(({ post }) => post.data.tags.forEach((t: string) => tags.add(t.toLowerCase())));
-  return [...tags].map((tag) => ({
+  return [...await writingByTag()].map(([tag, posts]) => ({
     params: { tag },
-    props: {
-      tag,
-      items: all
-        .filter(({ post }) => post.data.tags.some((t: string) => t.toLowerCase() === tag))
-        .sort((a, b) => b.post.data.pubDate.valueOf() - a.post.data.pubDate.valueOf()),
-    },
+    props: { tag, posts },
   }));
 }
 
-const { tag, items } = Astro.props;
-const { title, description } = tagPage(tag);
+const { tag, posts } = Astro.props;
 ---
 
-<Base title={title} description={description}>
-  <section class="blog-list" data-sortable-menu>
-    <h1>{title}</h1>
-    <SortControls defaultOrder="newest" />
-    <div data-sort-list>
-      {items.map(({ collection, post }) => <PostListItem collection={collection} post={post} />)}
-    </div>
-  </section>
-</Base>
+<Listing page={tagPage(tag)} posts={posts} tagged />

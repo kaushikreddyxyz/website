@@ -50,8 +50,8 @@ function searchText(node) {
 const strip = html => searchText(parseFragment(html)).replace(/\s+/g, " ").trim();
 
 function contentRegion(node) {
-  const classes = node.attrs?.find(a => a.name === "class")?.value.split(/\s+/);
-  if (classes?.some(cls => ["post-content", "page-content", "home-bio", "blog-list"].includes(cls))) {
+  // Standalone pages can opt into search without enabling article controls.
+  if (node.attrs?.some(a => a.name === "data-article-body" || a.name === "data-search-content")) {
     return node;
   }
   for (const child of node.childNodes ?? []) {
@@ -122,8 +122,8 @@ for (const doc of posts) {
   const html = await readFile(join(DIST, decodeURIComponent(url), "index.html"), "utf8");
   const region = contentRegion(parse(html));
   if (region === null) throw new Error("Missing searchable content: " + url);
-  const wordCount = html.match(/<div class="post-content"[^>]*\bdata-word-count="(\d+)"/);
-  const length = wordCount ? Number(wordCount[1]) : strip(serialize(region)).match(/\S+/g)?.length ?? 0;
+  const wordCount = region.attrs.find(a => a.name === "data-word-count")?.value;
+  const length = wordCount !== undefined ? Number(wordCount) : strip(serialize(region)).match(/\S+/g)?.length ?? 0;
   for (const c of chunks(region)) {
     // Title and heading are repeated to weight them in the mean-pooled
     // embedding — cheap and measurably improves section-level retrieval.

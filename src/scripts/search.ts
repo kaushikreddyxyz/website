@@ -11,7 +11,7 @@ import { termRegexes, terms, type SearchMode } from '../lib/search-matching';
 import { PatternSearch, patternHeading, patternSnippets } from './pattern-search';
 import {
   chipLabel, compactSearchUI, EXTERNAL, filterSuggestions, filterValues, hasChip, isFilterCompletionKey,
-  modeBarHTML, pendingToken, searchMode, seeAllUrl, setMode, wireModeBar, wireSearchInput, type Chip,
+  modeBarHTML, pendingToken, searchMode, setMode, wireChipRemoval, wireModeBar, wireSearchInput, writeSearchParams, type Chip,
 } from './search-controls';
 import { appleKeyboard } from './keyboard';
 import { initSearchPage } from './search-page';
@@ -28,10 +28,13 @@ function key(glyph: string): string {
   return `<kbd class="kbar-key">${glyph}</kbd>`;
 }
 
-let chips: Chip[] = [];
+const chips: Chip[] = [];
 
 function addChip(chip: Chip): void {
-  if (chip.kind === 'external') chips = chips.filter((c) => c.kind !== 'external');
+  if (chip.kind === 'external') {
+    const previous = chips.findIndex((c) => c.kind === 'external');
+    if (previous !== -1) chips.splice(previous, 1);
+  }
   if (!hasChip(chips, chip)) chips.push(chip);
 }
 
@@ -163,14 +166,9 @@ function buildUI(): void {
     paletteChangedMode = true;
     render();
   });
-  chipsEl.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest('[data-chip]') as HTMLElement | null;
-    if (btn) {
-      chips.splice(Number(btn.dataset.chip), 1);
-      renderChips();
-      render();
-      input.focus();
-    }
+  wireChipRemoval(chipsEl, input, chips, () => {
+    renderChips();
+    render();
   });
   const completeFilter = (exact: string | null, spaceInserted = false) => {
     const selected = current[active];
@@ -224,17 +222,6 @@ function buildUI(): void {
       e.preventDefault();
       input.value = selected.command;
       render();
-    } else if (
-      e.key === 'Backspace' &&
-      input.selectionStart === 0 &&
-      input.selectionEnd === 0 &&
-      chips.length &&
-      palette.dataset.view !== 'commands'
-    ) {
-      e.preventDefault();
-      chips.pop();
-      renderChips();
-      render();
     }
   });
 
@@ -270,7 +257,7 @@ function externalDestination(chip: Chip, text: string): string {
 function openElsewhere(url: string): void {
   window.open(url, '_blank', 'noopener');
   lastQuery = '';
-  chips = [];
+  chips.length = 0;
   closePalette();
 }
 
@@ -293,7 +280,7 @@ function activateRow(row: Row, newTab: boolean): void {
     sessionStorage.setItem('kbar-flash', row.u);
   } catch {}
   lastQuery = '';
-  chips = [];
+  chips.length = 0;
   if (newTab) window.open(row.u, '_blank', 'noopener');
   else {
     const [path] = row.u.split('#');
@@ -408,7 +395,9 @@ function render(): void {
   const externalChip = chips.find((c) => c.kind === 'external');
   if (externalChip || !text || searchMode !== 'grep') patterns.cancel();
   if (externalChip || !text || searchMode === 'grep') cancelSearch('palette');
-  fullSearchLink.href = seeAllUrl(completingFilter ? text : raw, scopes, tags);
+  const params = new URLSearchParams();
+  writeSearchParams(params, completingFilter ? text : raw, scopes, tags);
+  fullSearchLink.href = `/search/?${params}`;
 
   // completion suggestions for a filter being typed
   const showPageCounts = indexFacets && suggestions.some(({ chip }) => chip.kind !== 'external');

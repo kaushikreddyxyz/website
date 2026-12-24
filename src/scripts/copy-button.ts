@@ -9,32 +9,34 @@ function createRail(button: HTMLElement): HTMLDivElement {
   return rail;
 }
 
-export function initCopyButtons() {
-  document.querySelectorAll('.post-content pre').forEach((pre) => {
-    if (pre.closest('.code-wrapper')) return;
+export function initCopyButtons(content: HTMLElement) {
+  content.querySelectorAll('pre').forEach((pre) => {
+    let wrapper = pre.closest('.code-wrapper');
+    if (!wrapper) {
+      wrapper = document.createElement('div');
+      wrapper.className = 'code-wrapper';
+      pre.replaceWith(wrapper);
+      wrapper.append(pre);
+    }
+    if (wrapper.querySelector(':scope > .copy-rail')) return;
 
     const button = makeCopyButton({
       className: 'copy-button',
-      label: 'Copy code',
-      toastMsg: 'Copied code',
+      label: 'code',
       getPayload: () =>
         pre.querySelector('code')?.textContent || pre.textContent || '',
     });
 
-    const wrapper = document.createElement('div');
-    wrapper.className = 'code-wrapper';
-    pre.parentNode!.insertBefore(wrapper, pre);
-    wrapper.appendChild(createRail(button));
-    wrapper.appendChild(pre);
+    wrapper.prepend(createRail(button));
   });
 
-  document.querySelectorAll('.post-content .katex-display').forEach((mathBlock) => {
+  content.querySelectorAll('.katex-display').forEach((mathBlock) => {
     if (mathBlock.querySelector('.copy-button-math')) return;
 
     const button = makeCopyButton({
       className: 'copy-button copy-button-math',
-      label: 'Copy equation',
-      toastMsg: 'Copied LaTeX',
+      label: 'equation',
+      copiedLabel: 'LaTeX',
       getPayload: () =>
         mathBlock.querySelector('annotation[encoding="application/x-tex"]')
           ?.textContent || '',

@@ -1,6 +1,6 @@
 // Print the static article at its canonical URL so relative links work in the
 // PDF. Intercept every request locally, including the site's fonts and images.
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { chromium } from "@playwright/test";
 import { paginateFootnotes } from "./pdf-footnotes.mjs";
@@ -12,10 +12,9 @@ function assetPath(pathname) {
   return path;
 }
 
-async function printArticle(page, file) {
+async function printArticle(page, url) {
+  const file = join(assetPath(new URL(url).pathname), "index.html");
   const html = await readFile(file, "utf8");
-  if (!html.includes('<article class="post">')) return;
-  const [, url] = html.match(/<link rel="canonical" href="([^"]+)"/);
   await page.route(url, route => route.fulfill({
     body: html, contentType: "text/html",
     headers: { "Content-Security-Policy": "script-src 'none'; frame-src 'none'" },
@@ -34,11 +33,12 @@ async function printArticle(page, file) {
 
   await page.addStyleTag({ path: "src/styles/pdf.css" });
   await page.evaluate(async () => {
-    const article = document.querySelector("article.post");
+    const content = document.querySelector("[data-article-body]");
+    const article = content.closest("article");
     const header = article.querySelector("header");
     const credits = article.querySelector(".paper-byline");
     document.body.replaceChildren(article);
-    article.replaceChildren(header, article.querySelector(".post-content"));
+    article.replaceChildren(header, content);
     // Keep text in normal flow across page breaks (no screen stretching).
     document.documentElement.dataset.prosePreview = "print";
     const meta = document.createElement("div");
@@ -110,10 +110,10 @@ try {
         !["stylesheet", "font", "image"].includes(request.resourceType())) return route.abort();
     await route.fulfill({ path: assetPath(url.pathname) }).catch(() => route.abort());
   });
-  for (const path of (await readdir(dist, { recursive: true })).sort()) {
-    if (path.endsWith("/index.html") && !path.startsWith("embed/")) {
-      await printArticle(page, join(dist, path));
-    }
+  // Only published writing gets a PDF. The Guide also uses the article layout.
+  const { posts } = JSON.parse(await readFile(join(dist, "catalog.json"), "utf8"));
+  for (const post of posts) {
+    if (post.collection !== "pages") await printArticle(page, post.url);
   }
 } finally {
   await browser.close();

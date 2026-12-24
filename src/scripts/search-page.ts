@@ -2,7 +2,7 @@ import { index, loadIndex, onSearchUpdate } from '../lib/search-engine';
 import type { SearchMode } from '../lib/search-matching';
 import {
   compactSearchUI, filterValues, grepOpts, modeBarHTML, searchMode, setMode,
-  wireModeBar, type Chip,
+  wireModeBar, writeSearchParams, type Chip,
 } from './search-controls';
 import { initPageFilters } from './search-page-filters';
 import { renderPageHits, resultLength, searchPageResults } from './search-page-results';
@@ -11,6 +11,7 @@ import { indexMessage, NO_RESULTS, pageUnitHTML, setSearchMessage, type SearchMe
 import { findSortOrder, sortRows, wireSortControls } from './sort-controls';
 
 const RESULTS_PER_PAGE = 100;
+const DEFAULT_GROUPED: Record<SearchMode, boolean> = { smart: true, grep: false };
 
 function resultPageNumbers(current: number, total: number): number[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
@@ -61,7 +62,7 @@ export function initSearchPage() {
       (t): Chip => ({ kind: 'tag', value: t })
     ),
   ];
-  const groupedByMode: Record<SearchMode, boolean> = { smart: true, grep: false };
+  const groupedByMode = { ...DEFAULT_GROUPED };
   const usingGroupedView = () => narrowSearch.matches || groupedByMode[searchMode];
   const urlMode = params.get('mode');
   if (urlMode === 'pattern' || urlMode === 'grep' || urlMode === 'standard') {
@@ -145,21 +146,12 @@ export function initSearchPage() {
   // latest search without creating one history entry per keystroke.
   function syncAddress(text: string, scopes: string[], tags: string[]) {
     const url = new URL(location.href);
-    const set = (key: string, value?: string) => {
-      if (value) url.searchParams.set(key, value);
-      else url.searchParams.delete(key);
-    };
-    set('q', text);
-    set('in', scopes.join(','));
-    set('tags', tags.join(','));
-    set('mode', searchMode === 'grep' ? 'pattern' : 'semantic');
-    for (const [key, enabled] of Object.entries(grepOpts)) {
-      set(key, searchMode === 'grep' && enabled ? '1' : undefined);
-    }
     const grouped = groupedByMode[searchMode];
-    set('view', grouped === (searchMode === 'smart') ? undefined : grouped ? 'grouped' : 'flat');
-    set('sort', sortOrder?.key);
-    set('page', resultPage > 1 ? String(resultPage) : undefined);
+    writeSearchParams(url.searchParams, text, scopes, tags, {
+      view: grouped === DEFAULT_GROUPED[searchMode] ? undefined : grouped ? 'grouped' : 'flat',
+      sort: sortOrder?.key,
+      page: resultPage,
+    });
     if (url.href !== location.href) history.replaceState(history.state, '', url);
   }
 
@@ -232,8 +224,10 @@ export function initSearchPage() {
   spModes.innerHTML = modeBarHTML();
   wireModeBar(root, paint);
 
+  // The list shares the toolbar's width. Moving the count resizes the toolbar
+  // and status, so observing either can feed the layout change back into itself.
   const countObserver = new ResizeObserver(placeResultCount);
-  for (const element of [spResultsBar, spView, spOrders, spStatus, countMeasure]) countObserver.observe(element);
+  for (const element of [spResults, spView, spOrders, countMeasure]) countObserver.observe(element);
   narrowSearch.addEventListener('change', () => {
     measureResultCount();
     placeResultCount();

@@ -28,12 +28,16 @@ function fullyContains(range: Range, node: Node): boolean {
   );
 }
 
-document.addEventListener('copy', (e) => {
+export function initCopyTeX(content: HTMLElement): void {
+  document.addEventListener('copy', event => copyTeX(event, content));
+}
+
+function copyTeX(e: ClipboardEvent, content: HTMLElement) {
   const sel = document.getSelection();
   if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
   const range = sel.getRangeAt(0);
   const katexEls = Array.from(
-    document.querySelectorAll<HTMLElement>('.post-content .katex')
+    content.querySelectorAll<HTMLElement>('.katex')
   );
   const involved = katexEls.filter((k) => range.intersectsNode(k));
   if (involved.length === 0) return;
@@ -64,4 +68,4 @@ document.addEventListener('copy', (e) => {
 
   e.clipboardData?.setData('text/plain', fragmentText(frag));
   e.preventDefault();
-});
+}

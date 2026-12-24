@@ -1,6 +1,8 @@
 import manifest from "../../mcp/server.json" with { type: "json" };
 
 export const DEFAULT_ORIGIN = "https://dev.kaushikreddy.xyz";
+// Shared by Astro, browser search and the public agent tools. Order breaks search ties.
+export const WRITING_COLLECTIONS = /** @type {const} */ (["blog", "notes", "research"]);
 export const MCP_URL = typeof process !== "undefined" && process.env.PUBLIC_MCP_URL || manifest.remotes[0].url;
 export const FEEDBACK_FORM_URL = "https://forms.gle/k9dc6qC48kgQvR9y7";
 export const FEEDBACK_INVITATION = [

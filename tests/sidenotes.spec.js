@@ -217,6 +217,31 @@ test.describe('touch footnotes', () => {
   });
 });
 
+test('copy controls work in inline and margin copies of the same footnote', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 812 });
+  await page.addInitScript(() => {
+    window.copies = [];
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async text => { window.copies.push(text); },
+    } });
+  });
+  await page.route('**/blog/localizing-factual-recall/', async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/<[^>]+class="footnote-body"[^>]*>/,
+      '$&<span data-copy="value" data-copy-label="sample">Sample</span><pre>example</pre>');
+    await route.fulfill({ response, body });
+  });
+  await page.goto('/blog/localizing-factual-recall/');
+  await page.locator('a[data-footnote-ref]').first().click();
+  for (const selector of ['.inline-note', '.sidenote']) {
+    if (selector === '.sidenote') await page.setViewportSize({ width: 1440, height: 812 });
+    const note = page.locator(selector).first();
+    await note.getByRole('button', { name: 'Copy sample' }).click();
+    await note.getByRole('button', { name: 'Copy code' }).click();
+  }
+  expect(await page.evaluate(() => window.copies)).toEqual(['value', 'example', 'value', 'example']);
+});
+
 test('a phone tap expands the complete note after its paragraph without jumping', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/blog/localizing-factual-recall/');

@@ -1,5 +1,6 @@
 ---
-import { getCollection, getEntry, render } from "astro:content";
+import { getEntry, render } from "astro:content";
+import { publishedWriting, writingPath } from "../lib/catalog";
 import Base from "../layouts/Base.astro";
 import { formatDate } from "../lib/format";
 import { I_EXTERNAL } from "../lib/icons";
@@ -9,10 +10,9 @@ const home = await getEntry("pages", "home");
 if (!home || home.data.draft) throw new Error("Missing src/content/pages/home.md");
 const { Content } = await render(home);
 const d = home.data;
-const collections = ["blog", "notes", "research"] as const;
-const selected = (await Promise.all(collections.map(collection =>
-  getCollection(collection, ({ data }) => !data.draft && data.selected !== undefined)
-))).flat().sort((a, b) => a.data.selected! - b.data.selected!);
+const selected = (await publishedWriting())
+  .filter(post => post.data.selected !== undefined)
+  .sort((a, b) => a.data.selected! - b.data.selected!);
 ---
 
 <Base title={d.title} description={d.description}>
@@ -20,7 +20,7 @@ const selected = (await Promise.all(collections.map(collection =>
     {d.portrait && <img class="portrait" src={d.portrait} alt={d.name} />}
     <div class="home-main">
       <h1>{d.name}</h1>
-      <div class="home-bio">
+      <div class="home-bio" data-search-content>
         <Content />
       </div>
       <nav class="home-quick-links" aria-label="Quick links">
@@ -35,10 +35,10 @@ const selected = (await Promise.all(collections.map(collection =>
       {selected.length > 0 && (
         <section class="selected-writing" aria-labelledby="selected-writing">
           <h2 id="selected-writing">Selected Writing</h2>
-          {selected.map(({ collection, id, data }) => (
-            <a class="link-target" href={`/${collection}/${id.replace(/\.mdx?$/, "")}/`}>
-              <div class="writing-title"><span class="text-link">{data.title}</span></div>
-              <time datetime={data.pubDate.toISOString()}>{formatDate(data.pubDate)}</time>
+          {selected.map(post => (
+            <a class="link-target" href={writingPath(post)}>
+              <div class="writing-title"><span class="text-link">{post.data.title}</span></div>
+              <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
             </a>
           ))}
         </section>

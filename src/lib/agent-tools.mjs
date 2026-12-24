@@ -1,8 +1,8 @@
-import { CAL_EVENTS, CONTACT_EMAIL, FEEDBACK_INVITATION, SUDO_MESSAGE } from './site-actions.mjs';
+import { CAL_EVENTS, CONTACT_EMAIL, FEEDBACK_INVITATION, SUDO_MESSAGE, WRITING_COLLECTIONS } from './site-actions.mjs';
 import { getEmbed } from './agent-embed.mjs';
 
 // One public contract for the HTTP handlers, browser, remote server and guide.
-const collection = { type: 'string', enum: ['blog', 'notes', 'research', 'pages'],
+const collection = { type: 'string', enum: [...WRITING_COLLECTIONS, 'pages'],
   description: 'Section containing the document. Use pages for the homepage and Now.' };
 const slug = { type: 'string', description: 'Use the full slug from list_posts or search, including nested paths. For the Now page use now.' };
 const filters = {

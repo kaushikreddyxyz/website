@@ -25,6 +25,9 @@
   --text: #353535;
   --muted: #656565;
   --accent: #2a7a57;
+  --ink-on-accent: var(--bg);
+  --code-bg: var(--bg);
+  --palette-backdrop: rgb(24 33 28 / 20%);
   --link-highlight: color-mix(in srgb, var(--accent) 14%, transparent);
   --border: #e7e7e7;
   --highlight-strength: 16%;
@@ -233,25 +236,26 @@ main > * {
   min-width: 0;
 }
 
-/* ── Chrome: thin green menubar + footer */
+/* ── Menubar and footer ── */
 
 /* Adapt the navigation layout while keeping labels and icons at one size. */
 .topbar, .site-footer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--accent);
+  color: var(--ink-on-accent);
   font-size: 1.125rem;
   font-weight: 400;
   line-height: 1.2;
 }
 
 .topbar {
-  position: relative;
   flex: none;
   height: var(--chrome-h);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   container: masthead / inline-size;
   gap: 2em;
-  background: var(--accent);
   z-index: 60;
   white-space: nowrap;
 }
@@ -274,27 +278,20 @@ main > * {
   gap: clamp(10px, 3vw, 1.4rem);
 }
 
-.topbar a,
-.nav-search {
-  color: #fff;
+.topbar :is(a, button) {
+  color: inherit;
   text-decoration: none;
 }
 
 .site-footer {
   /* Match the link hover ink over green. WebKit darkens opaque selections. */
   --link-highlight: color-mix(in srgb, var(--text) 50%, transparent);
-  position: relative;
   z-index: 45; /* above the rail (40): the rail never draws over the footer */
   min-height: var(--chrome-h);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
   padding: 0 var(--chrome-inset);
   margin-top: var(--footer-gap);
-  background: var(--accent);
-  color: #fff;
 }
 
 .site-footer p {
@@ -337,11 +334,11 @@ a { color: var(--accent); }
     --prose-font: var(--sans-prose);
     --min-prose-leading: calc(1.38em + 4px);
   }
-  /* Use the reading metrics only on headings with inline links. Normal
-     headings and controls that copy a section link keep their display face. */
+  /* The Markdown renderer wraps linked headings in .prose-text. A separate
+     heading control (e.g. a permalink icon) must not change the type metrics. */
   h1 { --linked-face: var(--linked-heading, var(--heading)); }
   :is(h2, h3, h4, h5, h6) { --linked-face: var(--linked-subheading, var(--glare-prose)); }
-  :is(h1, h2, h3, h4, h5, h6):has(a:not(.menu-choice, .menu-action, .link-target), .text-link) {
+  :is(h1, h2, h3, h4, h5, h6):has(> .prose-text a, .text-link) {
     font-family: var(--linked-face);
     line-height: var(--min-prose-leading);
   }
@@ -442,10 +439,11 @@ a:where([href]:not(.menu-choice, .menu-action, .link-target, .icon-link,
 }
 
 .menu-action,
-.menu-choice:is([aria-current="page"], [aria-current="location"], [aria-expanded="true"], [aria-pressed="true"]),
-details[open] > summary.menu-choice,
-.search-page[data-section-active] [data-filter-prefix="@"],
-.search-page[data-tag-active] [data-filter-prefix="#"] {
+.menu-choice:is([aria-current="page"], [aria-current="location"], [aria-expanded="true"], [aria-pressed="true"], [data-active]),
+details[open] > summary.menu-choice {
+  :where(.kbar, .search-page, .sort-controls) &.menu-choice {
+    color: var(--accent);
+  }
   /* When there's an arrow or icon, underline just the label. */
   &:not(:has(> .ui-text, > .menu-label)), & > :is(.ui-text, .menu-label) {
     text-decoration: underline var(--menu-rule);
@@ -577,7 +575,7 @@ details[open] > summary.menu-choice,
   inline-size: var(--chrome-h);
   min-block-size: var(--chrome-h);
   border-radius: var(--radius-small);
-  color: var(--bg);
+  color: inherit;
 }
 
 @media (min-width: 480px) {
@@ -587,12 +585,11 @@ details[open] > summary.menu-choice,
   }
 }
 
-.site-footer .icon-link:focus-visible { outline-color: var(--bg); }
+.site-footer .icon-link:focus-visible { outline-color: var(--ink-on-accent); }
 
 .site-footer .icon-link:is(:hover, :focus-visible) {
-  /* Fill only the cutouts inside the hovered logo on the green footer. */
-  --icon-interior: var(--bg);
-  color: var(--text);
+  --icon-interior: var(--footer-active-interior, var(--ink-on-accent));
+  color: var(--footer-active-ink, var(--text));
 }
 
 @media (width < 480px) {
@@ -1230,26 +1227,19 @@ details[open] > summary.menu-choice,
   max-height: 40rem;
   padding: 1rem 1.1rem;
   border-radius: var(--radius-medium);
-  background-color: var(--bg) !important; /* shiki inlines its own */
+  background-color: var(--code-bg) !important; /* Shiki inlines its own */
   border: 1px solid var(--accent);
   font-size: 0.95rem;
   line-height: 1.55;
-  overflow-x: auto;
   margin: 0;
 }
 
-.post-content pre.long-code {
-  overflow-y: auto;
+/* Constrain the rendered block, including after a resize, font swap or disclosure. */
+.post-content pre,
+.post-content .katex-display > .katex {
+  overflow: auto;
   scrollbar-width: thin;
-}
-
-.post-content pre.long-code::-webkit-scrollbar {
-  width: 4px;
-}
-
-.post-content pre.long-code::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 2px;
+  scrollbar-color: var(--muted) transparent;
 }
 
 .code-wrapper {
@@ -1411,27 +1401,6 @@ details[open] > summary.menu-choice,
 .post-content .katex-display > .katex {
   max-width: 100%;
   max-height: 75vh;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.post-content .katex-display > .katex::-webkit-scrollbar {
-  display: none;
-}
-
-.post-content .katex-display > .katex.tall-math {
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-
-.post-content .katex-display > .katex.tall-math::-webkit-scrollbar {
-  display: block;
-  width: 4px;
-}
-
-.post-content .katex-display > .katex.tall-math::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 2px;
 }
 
 /* ── Footnotes ── */
@@ -1897,7 +1866,7 @@ details[open] > summary > .summary-chevron,
 .kbar-overlay {
   position: fixed;
   inset: 0;
-  background: rgb(24 33 28 / 20%);
+  background: var(--palette-backdrop);
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
   z-index: 500;
@@ -1909,8 +1878,8 @@ details[open] > summary > .summary-chevron,
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  :root { --palette-backdrop: rgb(24 33 28 / 32%); }
   .kbar-overlay {
-    background: rgb(24 33 28 / 32%);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -2545,11 +2514,6 @@ details[open] > summary > .summary-chevron,
   outline-offset: 2px;
 }
 
-.search-page[data-section-active] [data-filter-prefix="@"],
-.search-page[data-tag-active] [data-filter-prefix="#"] {
-  color: var(--accent);
-}
-
 @media (pointer: coarse) {
   .sp-facet-label {
     min-block-size: 28px;
@@ -2944,11 +2908,6 @@ details[open] > summary > .summary-chevron,
 }
 
 .sort-arrow svg, .kbar-more-arrow svg, .kbar-full-search svg { display: block; }
-
-.sp-view button[aria-pressed="true"],
-.kbar-mode:is([aria-pressed="true"], [aria-current="page"]) {
-  color: var(--accent);
-}
 
 .kbar-options .kbar-mode {
   display: grid;
@@ -3675,7 +3634,6 @@ p:has(> .prose-text > .copyable:last-child),
     padding: 0;
     border: 0;
     background: none;
-    color: white;
     font: inherit;
     cursor: pointer;
   }

@@ -54,6 +54,56 @@ test('the palette shows the Complete hint when Tab can complete an input', async
   await expect(complete).toBeHidden();
 });
 
+test('Backspace at the start removes the last visible filter in both search fields', async ({ page }) => {
+  for (const palette of [false, true]) {
+    await page.goto(palette ? '/' : '/search/?mode=pattern');
+    if (palette) await page.keyboard.press('/');
+    const input = palette ? page.getByRole('dialog').getByRole('combobox') : page.locator('#sp-input');
+    const scope = page.getByRole('button', { name: 'Remove @blog' });
+    const tag = page.getByRole('button', { name: 'Remove #mechanisms' });
+    for (const prefix of ['@blog', '#me']) {
+      await input.fill(prefix);
+      await expect(input).toHaveAttribute('aria-activedescendant', /.+/);
+      await input.press('Tab');
+    }
+    await expect(tag).toBeVisible();
+    if (palette) {
+      await input.fill('/pat');
+      await input.evaluate(el => el.setSelectionRange(0, 0));
+      await input.press('Backspace');
+      await input.press('Escape');
+    }
+    await input.fill('needle');
+    await input.selectText();
+    await input.press('Backspace');
+    await expect(input).toHaveValue('');
+    await expect(tag).toBeVisible();
+    await input.press('Backspace');
+    await expect(tag).toHaveCount(0);
+    await scope.click();
+    await expect(scope).toHaveCount(0);
+    await expect(input).toBeFocused();
+  }
+});
+
+test('palette links start fresh and page edits preserve unrelated parameters and fragments', async ({ page }) => {
+  await page.goto('/search/?mode=pattern&word=1&view=grouped&sort=newest&ref=reader#sp-input');
+  await page.locator('#sp-input').fill('a+b & c');
+  await page.getByRole('button', { name: 'Semantic', exact: true }).click();
+  await expect(page).toHaveURL('/search/?mode=semantic&sort=newest&ref=reader&q=a%2Bb+%26+c#sp-input');
+
+  await page.keyboard.press('Control+K');
+  const palette = page.getByRole('dialog');
+  await palette.getByRole('button', { name: 'Pattern', exact: true }).click();
+  await palette.getByRole('combobox').fill('a+b & c');
+  const full = palette.getByRole('link', { name: 'Full search' });
+  const destination = '/search/?q=a%2Bb+%26+c&mode=pattern&word=1';
+  await expect(full).toHaveAttribute('href', destination);
+  await full.click();
+  await expect(page.locator('#sp-input')).toHaveValue('a+b & c');
+  await expect(page).toHaveURL(destination);
+});
+
 test('Pattern palette distinguishes repeated headings and opens each original anchor', async ({ page }) => {
   await page.route('**/blog/repeated-headings/', route => route.fulfill({
     contentType: 'text/html',

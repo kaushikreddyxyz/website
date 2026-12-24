@@ -1,5 +1,25 @@
 import { expect, test } from '@playwright/test';
 
+test('copyable sections follow article content, independently of outline visibility', async ({ page }) => {
+  for (const path of ['/blog/stress-test/', '/agents/']) {
+    await page.goto(path);
+    const sections = await page.locator('.outline-row a').evaluateAll(links =>
+      links.map(link => decodeURIComponent(link.hash.slice(1))));
+    expect(sections.length).toBeGreaterThan(0);
+    expect(sections).not.toContain('footnote-label');
+    expect(await page.locator('.anchorable').evaluateAll(els => els.map(el => el.id))).toEqual(sections);
+  }
+  for (const path of ['/notes/tools-i-actually-use/', '/research/sae-feature-geometry/']) {
+    await page.goto(path);
+    await expect(page.locator('.article-outline')).toHaveCount(0);
+    await expect(page.locator('h2.anchorable').first()).toBeVisible();
+  }
+  for (const path of ['/', '/search/', '/now/']) {
+    await page.goto(path);
+    await expect(page.locator('.anchorable')).toHaveCount(0);
+  }
+});
+
 test('a delayed outline module leaves the first mobile heading in place', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   let release;

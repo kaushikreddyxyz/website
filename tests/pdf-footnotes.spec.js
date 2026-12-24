@@ -5,7 +5,7 @@ test('print layout reserves room on the citing page and preserves both links', a
   await page.setContent(`
     <article class="post">
       <header class="post-header"><h1>Paper</h1></header>
-      <div class="post-content">
+      <div class="post-content" data-article-body>
         <p style="height: 420px">First<a id="r1" data-footnote-ref href="#n1">1</a></p>
         <h2>Second section</h2>
         <p style="height: 330px">Second<a id="r2" data-footnote-ref href="#n2">2</a></p>
@@ -36,7 +36,7 @@ test('short equations and lists stay with the prose that introduces them', async
   await page.setContent(`
     <article class="post">
       <header class="post-header"></header>
-      <div class="post-content">
+      <div class="post-content" data-article-body>
         <p style="height: 730px">Previous discussion</p>
         <h2>Definition</h2>
         <p>The result is:</p>
@@ -62,7 +62,7 @@ test('figures and standalone images carry their introductions across a page brea
   await page.setContent(`
     <article class="post">
       <header class="post-header"></header>
-      <div class="post-content">
+      <div class="post-content" data-article-body>
         <p style="height: 620px">Previous discussion</p>
         <hr><h2>Results</h2>
         <p>First example:</p>

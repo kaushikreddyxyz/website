@@ -21,7 +21,7 @@ test('profile icons render once in the shared footer without JavaScript or icon 
   }
 });
 
-test('only active footer logos fill their cutouts white', async ({ page }) => {
+test('only active light-mode footer logos fill their cutouts white', async ({ page }) => {
   await page.goto('/blog/localizing-factual-recall/');
   for (const key of ['github', 'x', 'lesswrong', 'linkedin']) {
     const link = page.locator(`.site-footer [data-icon="${key}"]`);
@@ -42,6 +42,27 @@ test('only active footer logos fill their cutouts white', async ({ page }) => {
   const footer = page.locator('.site-footer [data-icon="lesswrong"]');
   await footer.focus();
   await expect(footer.locator('svg > :first-child')).toHaveCSS('fill', 'rgb(255, 255, 255)');
+});
+
+test('dark-mode footer logos keep their cutouts on hover and keyboard focus', async ({ page }) => {
+  await page.goto('/?theme=dark');
+  const footer = page.locator('.site-footer');
+  const ink = 'rgb(24, 24, 24)';
+  const orange = 'rgb(252, 102, 3)';
+  await expect(footer).toHaveCSS('background-color', orange);
+  for (const key of ['github', 'x', 'lesswrong', 'linkedin']) {
+    const link = footer.locator(`[data-icon="${key}"]`);
+    await link.hover();
+    await expect(link.locator('svg path')).toHaveCSS('fill', ink);
+    await expect(link.locator('svg > :first-child')).toHaveCSS('fill', orange);
+  }
+  await page.mouse.move(0, 0);
+  await page.keyboard.press('Tab');
+  const logo = footer.locator('[data-icon="linkedin"]');
+  await logo.focus();
+  await expect(logo).toHaveCSS('outline-color', ink);
+  await expect(logo.locator('svg path')).toHaveCSS('fill', ink);
+  await expect(logo.locator('svg > :first-child')).toHaveCSS('fill', orange);
 });
 
 test('crosspost and footer logos use the same proportions at different text sizes', async ({ page }) => {

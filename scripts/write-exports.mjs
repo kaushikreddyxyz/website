@@ -13,7 +13,7 @@ function rssBody(html, base) {
   let content;
   function walk(node) {
     for (const a of node.attrs ?? []) {
-      if (a.name === 'class' && a.value.split(' ').includes('post-content')) content = node;
+      if (a.name === 'data-article-body') content ??= node;
       if (['href', 'src', 'poster', 'cite'].includes(a.name)) a.value = absolute(a.value, base);
       if (a.name === 'srcset') a.value = srcset(a.value, base);
     }

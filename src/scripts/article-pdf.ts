@@ -1,7 +1,8 @@
 import { appleKeyboard } from './keyboard';
 
-const pdf = document.querySelector<HTMLAnchorElement>('.pdf-link a');
-if (pdf) {
+export function initArticlePDF(article: HTMLElement): void {
+  const pdf = article.querySelector<HTMLAnchorElement>('.pdf-link a');
+  if (!pdf) return;
   pdf.setAttribute('aria-keyshortcuts', appleKeyboard ? 'Meta+P' : 'Control+P');
   pdf.title = `Open PDF in a new tab (${appleKeyboard ? '⌘P' : 'Ctrl+P'})`;
   document.addEventListener('keydown', event => {

@@ -128,6 +128,20 @@ test('a new section gets reading text and inline links without component styles'
   await expect(section.locator('.menu-choice')).toHaveCSS('text-decoration-line', 'none');
 });
 
+test('permalink icons and note references leave heading typography alone', async ({ page }) => {
+  await page.goto('/blog/stress-test/');
+  const heading = page.locator('.post-content h2').first();
+  const metrics = () => heading.evaluate(el => {
+    const { fontFamily, lineHeight } = getComputedStyle(el);
+    return { fontFamily, lineHeight };
+  });
+  const plain = await metrics();
+  await heading.evaluate(el => el.insertAdjacentHTML('beforeend', `
+    <a class="icon-link" href="#section" aria-label="Permalink"><svg></svg></a>
+    <sup><a data-footnote-ref href="#note">1</a></sup>`));
+  expect(await metrics()).toEqual(plain);
+});
+
 test('one reading font choice reaches new content, nested notes and credits but leaves controls alone', async ({ page }) => {
   await page.goto('/blog/stress-test/');
   await page.locator('main').evaluate(main => main.insertAdjacentHTML('beforeend',
@@ -994,6 +1008,24 @@ test('search menu rules follow selection and have no hover fill', async ({ page 
   await pattern.click();
   await expect(pattern).toHaveCSS('text-decoration-line', 'underline');
   await expect(semantic).toHaveCSS('text-decoration-line', 'none');
+});
+
+test('filter shortcuts mark both edited and applied filters across layouts', async ({ page }) => {
+  await page.goto('/search/?mode=pattern&tags=demo');
+  const tag = page.getByRole('button', { name: 'Filter by tag' }).locator('.ui-text');
+  const section = page.getByRole('button', { name: 'Filter by section' }).locator('.ui-text');
+  const input = page.locator('#sp-input');
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(tag).toHaveCSS('text-decoration-line', 'underline');
+    await expect(section).toHaveCSS('text-decoration-line', 'none');
+    await input.fill('@');
+    await expect(section).toHaveCSS('text-decoration-line', 'underline');
+    await expect(section).toHaveCSS('color', 'rgb(42, 122, 87)');
+    await expect(tag).toHaveCSS('text-decoration-line', 'underline');
+    await input.clear();
+    await expect(section).toHaveCSS('text-decoration-line', 'none');
+  }
 });
 
 test('collection links and exports share grey underlines that leave icons clear', async ({ page }) => {

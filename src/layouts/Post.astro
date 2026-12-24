@@ -2,7 +2,9 @@
 import type { MarkdownHeading } from "astro";
 import { I_EXTERNAL } from "../lib/icons";
 import { copyIcon } from "../scripts/copy-core";
-import { articleMarkdownPath } from "../lib/catalog";
+import { isSectionHeading } from "../scripts/anchors";
+import { articleMarkdownPath, uniqueTags } from "../lib/catalog";
+import { tagPage } from "../lib/embed-pages";
 import OutlineList from "../components/OutlineList.astro";
 import ArticleLinks from "../components/ArticleLinks.astro";
 import type { articleCredits } from "../lib/publication";
@@ -38,22 +40,25 @@ const {
   description,
   pubDate,
   updatedDate,
-  tags = [],
+  tags: rawTags = [],
   alsoOn = [],
   pdf,
   credits,
   code,
   wordCount = 0,
   headings,
-  outline: showOutline = wordCount >= 400,
+  outline: showOutline,
   backHref = "/blog",
   backLabel = "Blog",
   standalone = false,
 } = Astro.props;
-const rawPath = standalone ? articleMarkdownPath('/pages' + Astro.url.pathname) : articleMarkdownPath(Astro.url.pathname);
-const outline = showOutline ? headings.filter(({ depth, slug }) => depth >= 2 && slug !== "footnote-label") : [];
+const rawPath = articleMarkdownPath((standalone ? "/pages" : "") + Astro.url.pathname);
+const shortPost = wordCount < 400;
+const outline = (showOutline ?? !shortPost)
+  ? headings.filter(({ depth, slug }) => isSectionHeading(`h${depth}`, slug))
+  : [];
 const minutes = readingMinutes(wordCount);
-const uniqueTags = [...new Set(tags.map((t) => t.toLowerCase()))];
+const tags = uniqueTags(rawTags);
 const kindLabels: Record<string, string> = {
   lesswrong: "LessWrong",
   substack: "Substack",
@@ -77,10 +82,10 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
           </div>
         )}
         <h1 id="article:title">{title}</h1>
-        {uniqueTags.length > 0 && (
+        {tags.length > 0 && (
           <div class="tags">
-            {uniqueTags.map((tag) => (
-              <a class="link-target" href={`/tags/${encodeURIComponent(tag)}/`}>
+            {tags.map((tag) => (
+              <a class="link-target" href={tagPage(tag).path}>
                 <span class="ui-text"><span class="text-link">#{tag}</span></span>
               </a>
             ))}
@@ -119,7 +124,7 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
       </div>
     </header>
     {outline.length > 0 && (
-      <nav id="article-outline" class="article-outline" aria-label="Article outline" data-pinned={wordCount < 400 || undefined}>
+      <nav id="article-outline" class="article-outline" aria-label="Article outline" data-pinned={shortPost || undefined}>
         <details>
           <summary>
             <span class="outline-caption fade-overflow">{title}</span>
@@ -130,7 +135,7 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
         <progress hidden aria-label="Article reading progress" value="0" max="100"></progress>
       </nav>
     )}
-    <div class="post-content" data-word-count={wordCount}>
+    <div class="post-content" data-article-body data-word-count={wordCount}>
       <slot />
     </div>
     {credits && (
@@ -167,33 +172,30 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
 </Base>
 
 <script>
-  import '../scripts/sidenotes';
-  import '../scripts/sidebar';
-  import '../scripts/anchors';
-  import '../scripts/copytex';
-  import '../scripts/article-pdf';
+  import { initAnchors } from '../scripts/anchors';
+  import { initArticlePDF } from '../scripts/article-pdf';
   import { initCopyButtons } from '../scripts/copy-button';
   import { copyText } from '../scripts/copy-core';
+  import { initCopyTeX } from '../scripts/copytex';
+  import { initOutline } from '../scripts/sidebar';
+  import { initSidenotes } from '../scripts/sidenotes';
+
+  // Post opts into reading tools. Other pages can reuse .post-content for typography.
+  const content = document.querySelector<HTMLElement>('[data-article-body]')!;
+  const article = content.closest('article')!;
+  initSidenotes(content);
+  const outline = article.querySelector<HTMLElement>('.article-outline');
+  if (outline) initOutline(outline, content);
+  initAnchors(content);
+  initCopyButtons(content);
+  initCopyTeX(content);
+  initArticlePDF(article);
 
   // Use the same pre-rendered citation as /cite, including any author override.
-  const cite = document.querySelector<HTMLButtonElement>('[data-copy-bibtex]');
+  const cite = article.querySelector<HTMLButtonElement>('[data-copy-bibtex]');
   const citation = document.querySelector<HTMLMetaElement>('meta[name="bibtex"]')?.content;
   if (cite && citation) {
     cite.hidden = false;
     cite.addEventListener('click', () => copyText(citation, 'BibTeX'));
   }
-
-  document.querySelectorAll('.post-content pre').forEach((pre) => {
-    const code = pre.querySelector('code');
-    const text = code?.textContent || pre.textContent || '';
-    if (text.split('\n').length >= 30) {
-      pre.classList.add('long-code');
-    }
-  });
-
-  const vhThreshold = window.innerHeight * 0.75;
-  initCopyButtons();
-  const tallMath = [...document.querySelectorAll('.post-content .katex-display > .katex')]
-    .filter(katex => katex.scrollHeight > vhThreshold);
-  tallMath.forEach(katex => katex.classList.add('tall-math'));
 </script>

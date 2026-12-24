@@ -1,4 +1,5 @@
 import { indexFacets } from '../lib/search-engine';
+import { WRITING_COLLECTIONS } from '../lib/site-actions.mjs';
 import type { SearchMode } from '../lib/search-matching';
 
 export let searchMode: SearchMode = 'smart';
@@ -65,7 +66,7 @@ export function wireModeBar(container: HTMLElement, onChange: () => void): void 
   paintModeBars();
 }
 
-export const INTERNAL_SCOPES = ['blog', 'notes', 'research', 'now', 'home'];
+export const INTERNAL_SCOPES = [...WRITING_COLLECTIONS, 'now', 'home'];
 // External destinations. `search` is present ONLY where the platform can
 // scope a query to MY content — those URLs pin the author/user filter.
 // Platforms without a usable scoped search (LinkedIn, Scholar) are
@@ -115,6 +116,28 @@ export interface Chip {
 
 export function hasChip(chips: Chip[], candidate: Chip): boolean {
   return chips.some((chip) => chip.kind === candidate.kind && chip.value === candidate.value);
+}
+
+// Both surfaces remove filters the same way. Hidden chips (e.g. while typing
+// a command) and a selection in the field never consume Backspace.
+export function wireChipRemoval(
+  container: HTMLElement, field: HTMLInputElement, chips: Chip[], update: () => void,
+): void {
+  const remove = (index: number) => {
+    chips.splice(index, 1);
+    update();
+    field.focus();
+  };
+  container.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('button[data-chip]');
+    if (button) remove(Number(button.dataset.chip));
+  });
+  field.addEventListener('keydown', (event) => {
+    if (event.key !== 'Backspace' || event.isComposing || container.hidden || !chips.length) return;
+    if (field.selectionStart !== 0 || field.selectionEnd !== 0) return;
+    event.preventDefault();
+    remove(chips.length - 1);
+  });
 }
 
 // The trailing token, only if it looks like a filter being typed.
@@ -185,19 +208,28 @@ export function filterSuggestions(pending: string): { chip: Chip; description: s
   }));
 }
 
-// URL of the full-results page for the current query state.
-export function seeAllUrl(text: string, scopes: string[], tags: string[]): string {
-  const p = new URLSearchParams();
-  if (text.trim()) p.set('q', text);
-  if (scopes.length) p.set('in', scopes.join(','));
-  if (tags.length) p.set('tags', tags.join(','));
-  p.set('mode', searchMode === 'grep' ? 'pattern' : 'semantic');
-  if (searchMode === 'grep') {
-    for (const [option, enabled] of Object.entries(grepOpts)) {
-      if (enabled) p.set(option, '1');
-    }
+// The palette starts with empty params. Full search updates its existing URL
+// in place so unrelated parameters and the order of existing keys survive.
+export function writeSearchParams(
+  params: URLSearchParams, text: string, scopes: string[], tags: string[],
+  results?: { view?: 'grouped' | 'flat'; sort?: string; page: number },
+): void {
+  const set = (key: string, value?: string) => {
+    if (value) params.set(key, value);
+    else params.delete(key);
+  };
+  set('q', text.trim() ? text : undefined);
+  set('in', scopes.join(','));
+  set('tags', tags.join(','));
+  set('mode', searchMode === 'grep' ? 'pattern' : 'semantic');
+  for (const [key, enabled] of Object.entries(grepOpts)) {
+    set(key, searchMode === 'grep' && enabled ? '1' : undefined);
   }
-  return `/search/?${p.toString()}`;
+  if (results) {
+    set('view', results.view);
+    set('sort', results.sort);
+    set('page', results.page > 1 ? String(results.page) : undefined);
+  }
 }
 
 export function chipLabel(c: Chip): string {

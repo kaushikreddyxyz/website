@@ -7,47 +7,22 @@
     --muted: #ababab;
     --border: #494949;
     --accent: #fc6603;
-    --ink-on-accent: #181818;
+    --code-bg: color-mix(in srgb, var(--bg) 96%, var(--text));
+    --palette-backdrop: rgb(0 0 0 / 55%);
   }
 
-  [data-theme-preview="dark"] .topbar,
-  [data-theme-preview="dark"] .site-footer {
-    --text: var(--ink-on-accent);
-    color: var(--ink-on-accent);
-  }
-
-  [data-theme-preview="dark"] .topbar :is(a, .nav-search, .nav-toggle),
-  [data-theme-preview="dark"] .site-footer :is(.icon-link, .text-link) {
-    color: var(--ink-on-accent);
-  }
-
+  /* Keep marks monochrome on orange. Crossposts still use brand colors. */
   [data-theme-preview="dark"] .site-footer {
     --link-highlight: color-mix(in srgb, var(--ink-on-accent) 15%, transparent);
-  }
-
-  [data-theme-preview="dark"] .site-footer .icon-link:focus-visible {
-    outline-color: var(--ink-on-accent);
-  }
-
-  [data-theme-preview="dark"] .site-footer .icon-link:is(:hover, :focus-visible) .brand-icon path {
-    fill: currentColor;
-  }
-
-  [data-theme-preview="dark"] .site-footer .icon-link:is(:hover, :focus-visible) .brand-icon [data-cutout] {
-    fill: var(--icon-surface);
-  }
-
-  [data-theme-preview="dark"] .post-content pre {
-    background-color: color-mix(in srgb, var(--bg) 96%, var(--text)) !important;
+    --footer-active-ink: var(--ink-on-accent);
+    --footer-active-interior: var(--accent);
+    .brand-icon path { fill: currentColor; }
+    .brand-icon [data-cutout] { fill: var(--icon-surface); }
   }
 
   /* Override the light colors Shiki inlines on the block and each token. */
   [data-theme-preview="dark"] .astro-code,
   [data-theme-preview="dark"] .astro-code span[style*="--shiki-dark"] {
     color: var(--shiki-dark, var(--reading-color)) !important;
-  }
-
-  [data-theme-preview="dark"] .kbar-overlay {
-    background-color: rgb(0 0 0 / 55%);
   }
 }

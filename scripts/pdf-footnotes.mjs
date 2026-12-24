@@ -2,8 +2,8 @@
 // Chromium doesn't reserve space for footnotes. Pack the actual DOM blocks
 // together with the notes they cite, retaining the original anchors both ways.
 export function paginateFootnotes() {
-  const article = document.querySelector("article.post");
-  const content = article.querySelector(".post-content");
+  const content = document.querySelector("[data-article-body]");
+  const article = content.closest("article");
   const endnotes = content.querySelector("section[data-footnotes]");
   if (!endnotes) return;
   const noteList = endnotes.querySelector(':scope > [role="list"]');

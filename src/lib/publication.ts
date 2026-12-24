@@ -27,9 +27,6 @@ export function articleCredits({ credits, authorNotes }: Writing) {
   return { authors, institutions, contributions, notes: credits.notes ?? authorNotes };
 }
 
-export function publication(data: CollectionEntry<"research">["data"]) {
-  return {
-    credits: articleCredits(data),
-    code: data.code ?? data.alsoOn.find(link => link.kind === "github")?.url,
-  };
+export function researchCode(data: CollectionEntry<"research">["data"]) {
+  return data.code ?? data.alsoOn.find(link => link.kind === "github")?.url;
 }

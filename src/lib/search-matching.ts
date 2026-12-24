@@ -99,10 +99,8 @@ export function termRegexes(qTerms: string[]): RegExp[] {
     .map((t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'));
 }
 
-function sectionOf(e: Entry): string {
-  const seg = e.u.split('/')[1] || '';
-  if (['blog', 'notes', 'research', 'now'].includes(seg)) return seg;
-  return e.u === '/' || e.u.startsWith('/#') ? 'home' : seg || 'home';
+function sectionOf(entry: Entry): string {
+  return entry.u.split('#', 1)[0].split('/', 2)[1] || 'home';
 }
 
 export function collectFacetPages(entries: Entry[]): {

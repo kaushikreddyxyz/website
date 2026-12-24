@@ -1,0 +1,18 @@
+---
+import Listing from "../../layouts/Listing.astro";
+import { publishedWriting } from "../../lib/catalog";
+import { WRITING_COLLECTIONS } from "../../lib/site-actions.mjs";
+import { menuPages } from "../../lib/embed-pages";
+
+export async function getStaticPaths() {
+  const writing = await publishedWriting();
+  return WRITING_COLLECTIONS.map(collection => ({
+    params: { collection },
+    props: { collection, posts: writing.filter(post => post.collection === collection) },
+  }));
+}
+
+const { collection, posts } = Astro.props;
+---
+
+<Listing page={menuPages[collection]} posts={posts} />

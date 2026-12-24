@@ -715,6 +715,20 @@ test.describe('phone layout', () => {
     expect(await searchControlPositions(page)).toEqual(populated);
   });
 
+  test('the count moves between rows without a resize loop within one phone layout', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setViewportSize({ width: 390, height: 765 });
+    await page.goto('/search/?mode=pattern&q=needle');
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [390, 320, 390, 320]) {
+      await page.setViewportSize({ width, height: 765 });
+      const container = width === 390 ? '#sp-results-bar' : '#sp-results-footer';
+      await expect(page.locator(container + ' #sp-count-value')).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('the first results keep the layout top and put an overflowing count below the list', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 730 });
     let releaseIndex;

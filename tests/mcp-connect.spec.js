@@ -37,3 +37,22 @@ test('guide uses article exports, portable examples and ordinary code copy butto
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
+
+test('a rejected copy clears any previous checkmark and reports the failure', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async () => {
+        if (window.denyCopy) throw new DOMException('Denied', 'NotAllowedError');
+      } },
+    });
+  });
+  await page.goto('/agents/');
+  const button = page.getByRole('button', { name: 'Copy MCP URL', exact: true });
+  await button.click();
+  await expect(page.locator('.toast')).toHaveText('Copied MCP URL');
+  await expect(button).toHaveClass(/\bcopied\b/);
+  await page.evaluate(() => { window.denyCopy = true; });
+  await button.click();
+  await expect(page.locator('.toast')).toHaveText('Could not copy to the clipboard.');
+  await expect(button).not.toHaveClass(/\bcopied\b/);
+});

@@ -1,5 +1,7 @@
 import { I_CLOSE } from '../lib/icons';
 import { copySectionLink } from './anchors';
+import { initCopyables } from './copyable';
+import { initCopyButtons } from './copy-button';
 
 function enableEndnoteReturns(section: HTMLElement): void {
   let pending = 0;
@@ -57,8 +59,10 @@ function linkHighlight(ref: HTMLAnchorElement, note: HTMLElement): void {
 function copyBody(body: Element): HTMLElement {
   const clone = body.cloneNode(true) as HTMLElement;
   clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-  // The buttons in the original have listeners that aren't cloned.
-  clone.querySelectorAll('.copy-rail').forEach(el => el.remove());
+  // cloneNode copies button markup and even a transient checkmark, but no listeners.
+  clone.querySelectorAll('.copy-rail, .copy-inline').forEach(el => el.remove());
+  initCopyables(clone);
+  initCopyButtons(clone);
   return clone;
 }
 
@@ -113,10 +117,7 @@ function enableInlineNote(ref: HTMLAnchorElement, content: HTMLElement): void {
   });
 }
 
-function initSidenotes(): void {
-  const content = document.querySelector('.post-content') as HTMLElement | null;
-  if (!content) return;
-
+export function initSidenotes(content: HTMLElement): void {
   const footnotesSection = content.querySelector<HTMLElement>(
     'section[data-footnotes], section.footnotes'
   );
@@ -137,7 +138,7 @@ function initSidenotes(): void {
 
   const sidenotes: { ref: HTMLAnchorElement; aside: HTMLElement; footnote: HTMLElement; clone: HTMLElement }[] = [];
 
-  function buildSidenotes(content: HTMLElement): void {
+  function buildSidenotes(): void {
     const fragment = document.createDocumentFragment();
     refs.forEach((ref) => {
       const href = ref.getAttribute('href');
@@ -188,14 +189,14 @@ function initSidenotes(): void {
   }
 
   function layout(): void {
-    const contentRect = content!.getBoundingClientRect();
+    const contentRect = content.getBoundingClientRect();
     const rightSpace = document.documentElement.clientWidth - contentRect.right;
     const isWide = rightSpace >= parseFloat(getComputedStyle(rail).width);
 
-    if (isWide && !sidenotes.length) buildSidenotes(content!);
+    if (isWide && !sidenotes.length) buildSidenotes();
     rail.hidden = !isWide;
-    if (isWide !== content!.classList.contains('has-sidenotes')) {
-      content!.classList.toggle('has-sidenotes', isWide);
+    if (isWide !== content.classList.contains('has-sidenotes')) {
+      content.classList.toggle('has-sidenotes', isWide);
       for (const { ref, aside, footnote, clone } of sidenotes) {
         // Native fragment links should land on the visible copy in either layout.
         const [from, to] = isWide ? [footnote, clone] : [clone, footnote];
@@ -220,7 +221,7 @@ function initSidenotes(): void {
 
     // Measure all citations and notes before writing positions so the browser
     // can lay out the article once for the entire batch.
-    const contentTop = content!.getBoundingClientRect().top;
+    const contentTop = content.getBoundingClientRect().top;
     let lastBottom = 0;
     const positions = sidenotes.map(({ aside, ref }) => {
       const marker = ref.closest('sup') ?? ref;
@@ -242,10 +243,4 @@ function initSidenotes(): void {
   });
 
   window.addEventListener('load', layout);
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initSidenotes);
-} else {
-  initSidenotes();
 }
