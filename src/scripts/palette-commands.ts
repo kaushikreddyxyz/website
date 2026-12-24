@@ -6,6 +6,7 @@ import { SITE_ACTIONS, CAL_COMMAND, CAL_USERNAME, CONTACT_EMAIL, EMBED_COMMAND, 
 import { copyText } from './copy-core';
 import { toast } from './toast';
 import { toggleFontLab } from './fontlab';
+import { openPagePDF } from './page-pdf';
 import { iframeHTML } from '../lib/embed';
 
 interface PaletteCommand {
@@ -140,8 +141,6 @@ async function openPost(choice: 'latest' | 'random') {
 
 export function createPaletteCommands(switchMode: (mode: SearchMode) => void): PaletteCommand[] {
   const md = document.querySelector<HTMLLinkElement>('link[type="text/markdown"]');
-  const pdf = document.querySelector<HTMLAnchorElement>('.pdf-link a[href]') ??
-    document.querySelector<HTMLLinkElement>('link[rel="alternate"][type="application/pdf"]');
   const embed = document.querySelector<HTMLLinkElement>('link[type="application/json+oembed"]');
   const handlers: Partial<Record<string, () => void>> = {
     [CAL_COMMAND]: openCalBooking,
@@ -155,6 +154,7 @@ export function createPaletteCommands(switchMode: (mode: SearchMode) => void): P
     '/theme': toggleTheme,
     '/sudo': () => toast(SUDO_MESSAGE),
   };
+  if (openPagePDF) handlers['/pdf'] = openPagePDF;
   if (embed) handlers[EMBED_COMMAND] = () => {
     const pageURL = new URL(embed.href).searchParams.get('url')!;
     return copyText(iframeHTML(new URL(pageURL), embed.title), 'embed code');
@@ -163,7 +163,7 @@ export function createPaletteCommands(switchMode: (mode: SearchMode) => void): P
   const markdown = md ? markdownViewPath(new URL(md.href).pathname) : '/llms.txt';
   for (const action of SITE_ACTIONS) {
     const { command: name, description, group, aliases, newTab } = action;
-    const url = name === '/md' ? markdown : name === '/pdf' ? pdf?.href : action.url;
+    const url = name === '/md' ? markdown : action.url;
     const run = handlers[name] ?? (url && (() => newTab ? window.open(url, '_blank', 'noopener') : location.assign(url)));
     if (!run) continue;
     commands.push({

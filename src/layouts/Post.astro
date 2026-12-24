@@ -138,7 +138,6 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
 
 <script>
   import { initAnchors } from '../scripts/anchors';
-  import { initArticlePDF } from '../scripts/article-pdf';
   import { initCopyButtons } from '../scripts/copy-button';
   import { copyText } from '../scripts/copy-core';
   import { initCopyTeX } from '../scripts/copytex';
@@ -154,7 +153,6 @@ const alsoLinks = alsoOn.map((a) => ({ label: kindLabels[a.kind] || a.kind, url:
   initAnchors(content);
   initCopyButtons(content);
   initCopyTeX(content);
-  initArticlePDF(article);
 
   // Use the same pre-rendered citation as /cite, including any author override.
   const cite = article.querySelector<HTMLButtonElement>('[data-copy-bibtex]');

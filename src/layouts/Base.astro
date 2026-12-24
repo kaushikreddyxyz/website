@@ -188,9 +188,11 @@ const structured = JSON.stringify({ "@context": "https://schema.org", "@graph": 
       import { register } from "../scripts/webmcp.mjs";
       import "../scripts/search";
       import { initCopyables } from "../scripts/copyable";
+      import { initPagePDF } from "../scripts/page-pdf";
       import { wirePageActions } from "../scripts/palette-commands";
       initCopyables(document);
       wirePageActions();
+      initPagePDF();
       const menu = document.getElementById("site-menu")!;
       const toggle = document.querySelector<HTMLButtonElement>(".nav-toggle")!;
       // Leave the top layer when the same links return to the horizontal bar.
