@@ -91,7 +91,9 @@ test('crosspost icons follow mobile footnotes and reveal their colors without a 
   expect((await row.boundingBox()).y).toBeGreaterThanOrEqual(footnotes.y + footnotes.height);
 
   const { posts } = await (await request.get('/catalog.json')).json();
-  const { mirrors } = posts.find(post => post.url === page.url());
+  const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+  expect(new URL(canonical).pathname).toBe(new URL(page.url()).pathname);
+  const { mirrors } = posts.find(post => post.url === canonical);
   expect(mirrors.length).toBeGreaterThan(0);
   const links = row.getByRole('link');
   await expect(links).toHaveCount(mirrors.length);
